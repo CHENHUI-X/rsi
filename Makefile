@@ -10,7 +10,7 @@ help:
 	    'make bundle-skill  导出可用 git clone 安装的离线 Skill 包' \
 	    'make pack-skill    离线生成 npm 安装包，输出到 local_data/exports/npm/' \
 	    'make report    查看架构审阅稿及原定稿路径' \
-	    'make check     检查引擎和 Skill 入口，校验设计文档' \
+	    'make check     检查引擎、Skill 入口和安装命令，校验设计文档' \
 	    'make export    从原定稿导出交互图和 SVG 到 local_data/exports/'
 
 bundle-skill:
@@ -40,7 +40,7 @@ install-skill install-claude:
 	    if [ -e "$$dir/rsi" ] || [ -L "$$dir/rsi" ]; then \
 	        printf '已有其他技能，未覆盖 %s\n' "$$dir/rsi" >&2; exit 1; \
 	    fi; \
-	    ln -sT -- "$$src" "$$dir/rsi"; \
+	    ln -s -- "$$src" "$$dir/rsi"; \
 	fi; \
 	printf '已链接 %s\n' "$$dir/rsi"
 
@@ -51,7 +51,8 @@ check:
 	PYTHONPATH=src $(PYTHON) -B -c "import rsi.__main__"
 	@$(PYTHON) -I -B skills/rsi/scripts/board.py --help >/dev/null
 	@$(PYTHON) -I -B skills/rsi/scripts/experiment.py --help >/dev/null
-	@cd docs/design && sha256sum -c SHA256SUMS
+	@cd docs/design && if command -v sha256sum >/dev/null 2>&1; then sha256sum -c SHA256SUMS; else shasum -a 256 -c SHA256SUMS; fi
+	@$(PYTHON) -B tests/test_install.py
 
 export:
 	$(PYTHON) -B scripts/export_architecture.py

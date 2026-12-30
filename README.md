@@ -6,7 +6,7 @@
 
 ## 安装 Skill
 
-在运行 Codex 或 Claude Code 的 Linux 机器上安装一次，所有项目共享。需要 Git、GNU Make 和 Python 3.9+。两个客户端可以同时安装，每个客户端选一种方式即可。
+在运行 Codex 或 Claude Code 的 Linux 或 macOS 机器上安装一次，所有项目共享。需要 Git、GNU Make 和 Python 3.9+（macOS 可通过 `xcode-select --install` 安装）。两个客户端可以同时安装，每个客户端选一种方式即可。
 
 ### 从 Git 仓库安装
 
@@ -31,8 +31,8 @@ make -C rsi install-claude
 
 | 客户端 | Git 离线包 | npm 安装包 |
 | --- | --- | --- |
-| Codex | `git clone ./rsi-skill.bundle ~/.agents/skills/rsi` | `npx ./rsi-research-skill-0.3.0.tgz install` |
-| Claude Code | `git clone ./rsi-skill.bundle ~/.claude/skills/rsi` | `npx ./rsi-research-skill-0.3.0.tgz install --claude` |
+| Codex | `git clone ./rsi-skill.bundle ~/.agents/skills/rsi` | `npx ./rsi-research-skill-0.3.1.tgz install` |
+| Claude Code | `git clone ./rsi-skill.bundle ~/.claude/skills/rsi` | `npx ./rsi-research-skill-0.3.1.tgz install --claude` |
 
 ### 发起研究
 
@@ -52,7 +52,7 @@ make -C rsi install-claude
 - **进度来源**　运行图自动读取当前会话在启动后新增的命令、文件变更和子 Agent 事件，页面每两秒刷新。节点的「有记录」表示观察到活动。只有明确记录的研究决定才显示完成、退回或等待。
 - **节点归属**　按可识别的命令、操作类型和子 Agent 分工归类。未识别的命令列在「全部记录」，不推进阶段。宿主只在命令结束时写事件的，退出后才会显示耗时和退出码。不会复制命令原文、工具输出、对话或推理内容。
 - **采集边界**　Codex 按 `CODEX_THREAD_ID` 匹配本地会话，Claude Code 按 `CLAUDE_CODE_SESSION_ID` 匹配配置目录下的 `projects` 日志。只跟踪主会话可见的活动。收到轮次结束信号或检测到日志异常即停止，Claude Code 也在下一条用户消息处停止。缺少日志或两个宿主 ID 同时存在时，仅记录显式事件和实验结果。接续研究用 `resume 任务ID` 重新绑定会话。启动时可加 `--no-capture` 关闭采集。
-- **访问范围**　需要 Linux 和 Python 3.9+。每个任务使用独立的本机随机端口，仅监听 `127.0.0.1`。远端使用已授权的端口转发，或打开最近的离线快照。记录默认保存在 `~/.local/state/rsi/<任务ID>/`，遵循 `XDG_STATE_HOME`。链接仅供获授权的查看者使用。
+- **访问范围**　需要 Linux 或 macOS、Python 3.9+。每个任务使用独立的本机随机端口，仅监听 `127.0.0.1`。远端使用已授权的端口转发，或打开最近的离线快照。记录默认保存在 `~/.local/state/rsi/<任务ID>/`，遵循 `XDG_STATE_HOME`。链接仅供获授权的查看者使用。
 - **接续与关闭**　服务空闲一小时后退出，记录保留。可要求助手重新打开或关闭运行图，也可在本仓库执行 `make board RUN=任务ID` 或 `make stop-board RUN=任务ID`。关闭页面不取消任务。仅讨论方案、明确要求关闭或环境不允许时不启动 Web。
 
 ## 在 Git 项目里跑实验
@@ -95,7 +95,7 @@ make experiment PROJECT=/绝对路径/项目 RUN=任务ID
 
 先看架构可以执行 `make overview`，直接打开命令打印的 HTML 文件。图中不含任何运行数据。
 
-查看运行进度，在仓库根目录执行 `make web`，用同一台机器的浏览器打开 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)。需要 Linux、GNU Make、Python 3.9 及以上版本。无需前端构建，也无需安装 Python 第三方库。
+查看运行进度，在仓库根目录执行 `make web`，用同一台机器的浏览器打开 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)。需要 Linux 或 macOS、GNU Make、Python 3.9 及以上版本。无需前端构建，也无需安装 Python 第三方库。
 
 首页展示 **6 个模块、26 个节点**。有历史任务时默认打开最近一次运行。点击「新建任务」可以填写优化目标，也可以直接运行合成示例。
 
@@ -211,7 +211,7 @@ make review RUN=运行标识 ACTION=return ROUTE=coverage COMMENT='需要核对�
 | `local_data/runs/<主题>/<运行标识>/` | 本地计划、状态、事件、候选、评审意见和 HTML 报告。可能含业务信息，禁止提交 |
 | `docs/design/`、`docs/drafts/engine/`、`docs/archive/` | 已确认的定稿、引擎审阅稿、历史图件 |
 
-- `make help` 查看所有命令。`make check` 离线检查引擎和 Skill 入口，并校验设计文档，支持 `PYTHON=python3.11`。
+- `make help` 查看所有命令。`make check` 离线检查引擎、Skill 入口和安装命令，并校验设计文档，支持 `PYTHON=python3.11`。
 - `make bundle-skill` 在 `local_data/exports/git/rsi-skill.bundle` 生成可离线克隆的 Git 快照。按 npm 包的运行文件清单读取当前工作区，不含原仓库历史。
 - `make pack-skill` 在 `local_data/exports/npm/` 生成可分发的 npm 包。两种包共用运行文件清单，包含示例适配器和示例配置，排除测试、私有配置和运行记录。npm 包另含安装器与说明，无第三方 npm 依赖。用 `npm publish --dry-run --offline --ignore-scripts ./local_data/exports/npm/<文件名>.tgz` 检查发布内容。此步骤不会上传。对外发布前确认包名、许可、目标仓库、可见范围与授权。
 - `make report` 打印审阅稿和[原定稿](docs/design/rsi_technical_design.html)路径。`make export` 从原定稿提取交互图和 SVG 到 `local_data/exports/`，保留已经修改过的导出物。

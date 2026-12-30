@@ -52,7 +52,7 @@ function inspect() {
 }
 
 function checkRuntime() {
-  if (process.platform !== 'linux') throw Error('当前仅支持 Linux。');
+  if (!['linux', 'darwin'].includes(process.platform)) throw Error('当前仅支持 Linux 和 macOS。');
   if (spawnSync('python3', ['-IB', '-c', 'import sys; sys.exit(sys.version_info < (3,9))']).status !== 0) {
     throw Error('需要 Python 3.9 或更高版本。');
   }

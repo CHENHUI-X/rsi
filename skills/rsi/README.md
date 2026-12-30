@@ -4,7 +4,7 @@
 
 ## 安装
 
-在客户端所在的 Linux 环境准备 Git、GNU Make 和 Python 3.9+。每个客户端选一种方式安装，所有项目共享。
+在客户端所在的 Linux 或 macOS 环境准备 Git、GNU Make 和 Python 3.9+（macOS 可通过 `xcode-select --install` 安装）。每个客户端选一种方式安装，所有项目共享。
 
 | 客户端 | 默认安装位置 | 调用方式 |
 | --- | --- | --- |
@@ -15,9 +15,9 @@
 
 ```bash
 # Codex
-npx ./rsi-research-skill-0.3.0.tgz install
+npx ./rsi-research-skill-0.3.1.tgz install
 # Claude Code
-npx ./rsi-research-skill-0.3.0.tgz install --claude
+npx ./rsi-research-skill-0.3.1.tgz install --claude
 ```
 
 将 `install` 换成 `status`、`update` 或 `uninstall` 可查看、升级或卸载。Claude Code 操作保留末尾的 `--claude`，支持自定义 `CLAUDE_CONFIG_DIR`。升级时使用新包。安装器保留手工安装和本地改动，卸载保留研究记录。

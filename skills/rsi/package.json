@@ -1,11 +1,11 @@
 {
   "name": "rsi-research-skill",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Codex 和 Claude Code 自主研究 Skill，在 Git 项目中对比候选改动、跟踪实验并在本地工作台审批回复优化结果。",
   "license": "UNLICENSED",
   "keywords": ["codex", "claude-code", "skill", "autoresearch", "rsi"],
   "engines": { "node": ">=18" },
-  "os": ["linux"],
+  "os": ["linux", "darwin"],
   "bin": { "rsi-research-skill": "scripts/install.cjs" },
   "scripts": {
     "prepack": "test -f src/rsi/engine.py || (echo '请在仓库根目录运行 make pack-skill' >&2 && exit 1)"
