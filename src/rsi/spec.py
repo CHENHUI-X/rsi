@@ -3,6 +3,7 @@
 import hashlib
 import json
 import math
+import os
 import re
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta, timezone
@@ -10,7 +11,13 @@ from pathlib import Path
 
 BEIJING = timezone(timedelta(hours=8))
 ROOT = Path(__file__).resolve().parents[2]
-RUNS = ROOT / "local_data" / "runs"
+# 安装包与源码共用引擎。安装目录会在升级时替换，不能在其中写入任务记录。
+SKILL_DIR = ROOT if (ROOT / "SKILL.md").is_file() else ROOT / "skills/rsi"
+DATA_ROOT = ROOT / "local_data"
+if SKILL_DIR == ROOT:
+    state = Path(os.environ.get("XDG_STATE_HOME", ""))
+    DATA_ROOT = (state if state.is_absolute() else Path.home() / ".local/state") / "rsi/engine"
+RUNS = DATA_ROOT / "runs"
 SCORES = (0, 1, 4, 5)
 LOW = (0, 1)
 

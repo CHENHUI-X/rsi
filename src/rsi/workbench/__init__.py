@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from ..report import NODES, continuation
-from ..spec import ROOT, digest
+from ..spec import DATA_ROOT, digest
 
 
 PORT = 8765
@@ -121,7 +121,7 @@ def page(initial=None, settings=None):
     )
 
 
-def export_overview(directory=ROOT / "local_data" / "exports"):
+def export_overview(directory=DATA_ROOT / "exports"):
     """独立总图不绑定任何任务。同一份内容可以重复导出，不覆盖修改过的文件。"""
     directory.mkdir(parents=True, exist_ok=True)
     data = page().encode("utf-8")

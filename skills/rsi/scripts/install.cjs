@@ -56,6 +56,9 @@ function checkRuntime() {
   if (spawnSync('python3', ['-IB', '-c', 'import sys; sys.exit(sys.version_info < (3,9))']).status !== 0) {
     throw Error('需要 Python 3.9 或更高版本。');
   }
+  if (!spawnSync('make', ['--version'], { encoding: 'utf8' }).stdout?.includes('GNU Make')) {
+    throw Error('请先安装 GNU Make。');
+  }
   if (spawnSync('git', ['--version']).status !== 0) throw Error('请先安装 Git。');
 }
 

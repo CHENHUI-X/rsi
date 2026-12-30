@@ -11,7 +11,7 @@ from .lifecycle import decide, resume, validate_strategy
 from .records import Run
 from .report import continuation
 from .sources import load
-from .spec import Request, Stop
+from .spec import SKILL_DIR, Request, Stop
 from .workbench import PORT, snapshot
 
 
@@ -27,7 +27,8 @@ def attach_board(run):
     key = param("rsi_board")
     if not key:
         return
-    from skills.rsi.scripts import board
+    sys.path.insert(0, str(SKILL_DIR / "scripts"))
+    import board
     from .report import NODES
 
     def observe(event):

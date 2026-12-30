@@ -6,7 +6,7 @@
 
 ## 安装 Skill
 
-在运行 Codex 或 Claude Code 的 Linux 机器上安装一次，所有项目共享。需要 Git 和 Python 3.9+。两个客户端可以同时安装，每个客户端选一种方式即可。
+在运行 Codex 或 Claude Code 的 Linux 机器上安装一次，所有项目共享。需要 Git、GNU Make 和 Python 3.9+。两个客户端可以同时安装，每个客户端选一种方式即可。
 
 ### 从 Git 仓库安装
 
@@ -27,12 +27,12 @@ make -C rsi install-claude
 
 ### 从安装包安装
 
-在下载目录执行对应命令。Git 离线包只含 Skill 快照，不跟踪原仓库更新。npm 安装需要 Node.js 18+ 和 npm 7+，升级与卸载见[安装说明](skills/rsi/README.md)。
+两种包都包含通用实验、运行图、回复优化引擎和人工审批工作台。Git 离线包是独立快照，不跟踪源码仓库更新。npm 安装需要 Node.js 18+ 和 npm 7+，升级与卸载见[安装说明](skills/rsi/README.md)。
 
 | 客户端 | Git 离线包 | npm 安装包 |
 | --- | --- | --- |
-| Codex | `git clone ./rsi-skill.bundle ~/.agents/skills/rsi` | `npx ./rsi-research-skill-0.2.0.tgz install` |
-| Claude Code | `git clone ./rsi-skill.bundle ~/.claude/skills/rsi` | `npx ./rsi-research-skill-0.2.0.tgz install --claude` |
+| Codex | `git clone ./rsi-skill.bundle ~/.agents/skills/rsi` | `npx ./rsi-research-skill-0.3.0.tgz install` |
+| Claude Code | `git clone ./rsi-skill.bundle ~/.claude/skills/rsi` | `npx ./rsi-research-skill-0.3.0.tgz install --claude` |
 
 ### 发起研究
 
@@ -84,6 +84,10 @@ make experiment PROJECT=/绝对路径/项目 RUN=任务ID
 - **本地记录**　运行目录保留私有状态和补丁，实验摘要位于同一状态根目录的 history 下。目标和假设会展示在运行图中，请脱敏。开发指标达标后仍需独立验收，训练和发布沿用原有审批规则。
 
 ## 回复优化工作台
+
+下文的 `make` 命令在源码仓库根目录执行。用 npm 或 Git 离线包安装时，进入上表对应的 Skill 目录执行。先用 `make demo` 跑一次合成任务，再用 `make web` 查看结果和审批。真实任务请用绝对路径指定项目和配置。
+
+源码版记录保存在仓库的 `local_data/`。安装包将回复任务和导出图保存在 `${XDG_STATE_HOME:-~/.local/state}/rsi/engine/` 下的 `runs/` 和 `exports/`，升级或卸载不会删除。Codex 和 Claude Code 在相同状态目录下共享这些记录。
 
 回复引擎可通过 `make run`、`make resume`、`make review` 的 `RSI_BOARD=任务ID` 将当前节点、等待原因和执行结果同步到已有 Skill 图。引擎运行标识 RUN 单独保留，独立验收题及原始回复不进入运行图。
 
@@ -209,6 +213,6 @@ make review RUN=运行标识 ACTION=return ROUTE=coverage COMMENT='需要核对�
 
 - `make help` 查看所有命令。`make check` 离线检查引擎和 Skill 入口，并校验设计文档，支持 `PYTHON=python3.11`。
 - `make bundle-skill` 在 `local_data/exports/git/rsi-skill.bundle` 生成可离线克隆的 Git 快照。按 npm 包的运行文件清单读取当前工作区，不含原仓库历史。
-- `make pack-skill` 在 `local_data/exports/npm/` 生成可分发的 npm 包。包只含通用 Skill、实验脚本、运行图、安装器及说明，不带业务工作台、配置、运行记录或第三方 npm 依赖。用 `npm publish --dry-run --offline --ignore-scripts ./local_data/exports/npm/<文件名>.tgz` 检查发布内容。此步骤不会上传。对外发布前确认包名、许可、目标仓库、可见范围与授权。
+- `make pack-skill` 在 `local_data/exports/npm/` 生成可分发的 npm 包。两种包共用运行文件清单，包含示例适配器和示例配置，排除测试、私有配置和运行记录。npm 包另含安装器与说明，无第三方 npm 依赖。用 `npm publish --dry-run --offline --ignore-scripts ./local_data/exports/npm/<文件名>.tgz` 检查发布内容。此步骤不会上传。对外发布前确认包名、许可、目标仓库、可见范围与授权。
 - `make report` 打印审阅稿和[原定稿](docs/design/rsi_technical_design.html)路径。`make export` 从原定稿提取交互图和 SVG 到 `local_data/exports/`，保留已经修改过的导出物。
 - [原定稿 Markdown](docs/design/rsi_technical_design.md) 和 HTML 的校验值见 [SHA256SUMS](docs/design/SHA256SUMS)。

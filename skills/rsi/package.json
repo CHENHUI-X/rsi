@@ -1,18 +1,43 @@
 {
   "name": "rsi-research-skill",
-  "version": "0.2.0",
-  "description": "Codex 和 Claude Code 自主研究 Skill，在 Git 项目中对比候选改动、跟踪实验并查看本地运行图。",
+  "version": "0.3.0",
+  "description": "Codex 和 Claude Code 自主研究 Skill，在 Git 项目中对比候选改动、跟踪实验并在本地工作台审批回复优化结果。",
   "license": "UNLICENSED",
   "keywords": ["codex", "claude-code", "skill", "autoresearch", "rsi"],
   "engines": { "node": ">=18" },
   "os": ["linux"],
   "bin": { "rsi-research-skill": "scripts/install.cjs" },
+  "scripts": {
+    "prepack": "test -f src/rsi/engine.py || (echo '请在仓库根目录运行 make pack-skill' >&2 && exit 1)"
+  },
   "files": [
     "SKILL.md",
     "agents/openai.yaml",
     "assets/board.html",
     "scripts/board.py",
     "scripts/capture.py",
-    "scripts/experiment.py"
+    "scripts/experiment.py",
+    "Makefile",
+    "configs/local_chat.json",
+    "scripts/local_chat.py",
+    "src/rsi/__init__.py",
+    "src/rsi/__main__.py",
+    "src/rsi/agents.py",
+    "src/rsi/demo.py",
+    "src/rsi/engine.py",
+    "src/rsi/lifecycle.py",
+    "src/rsi/records.py",
+    "src/rsi/report.py",
+    "src/rsi/sources/__init__.py",
+    "src/rsi/sources/query.py",
+    "src/rsi/spec.py",
+    "src/rsi/trials.py",
+    "src/rsi/workbench/__init__.py",
+    "src/rsi/workbench/detail.js",
+    "src/rsi/workbench/graph.js",
+    "src/rsi/workbench/index.html",
+    "src/rsi/workbench/server.py",
+    "src/rsi/workbench/workbench.css",
+    "src/rsi/workbench/workbench.js"
   ]
 }
