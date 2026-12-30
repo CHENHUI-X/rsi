@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="release" viewBox="0 0 1440 600" width="1440" height="600" role="group" aria-labelledby="releasetitle releasedesc" font-family="Arial, WenQuanYi Micro Hei, Microsoft YaHei, sans-serif" text-anchor="middle">
+<title id="releasetitle">优化与准出</title><desc id="releasedesc">主研按根因分派优化任务。业务候选先在开发集回放，再用独立样本验收。数据和评判版本单独审批。</desc>
+<defs>
+<marker id="releasea" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L7 4 0 8Z" fill="#526579"/></marker>
+<marker id="releasef" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L7 4 0 8Z" fill="#06776b"/></marker>
+</defs>
+<rect width="1440" height="600" fill="white"/>
+<rect x="292" y="40" width="262" height="470" rx="16" fill="#f4f8ff" stroke="#adc6ed" stroke-width="1.7" stroke-dasharray="6 5"/>
+<text x="315" y="75" fill="#205fbc" font-size="21" font-weight="700" text-anchor="start">专项优化 Agent</text>
+<path d="M224 270H248Q260 270 260 258V147Q260 135 272 135H321" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#releasea)"/>
+<path d="M248 270Q260 270 260 282V399Q260 411 272 411H321" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#releasea)"/>
+<path d="M260 227H321" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#releasea)"/>
+<path d="M260 319H321" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#releasea)"/>
+<path d="M525 135H586Q598 135 598 147V181" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none"/>
+<path d="M525 227H586Q598 227 598 215V181" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none"/>
+<path d="M598 181H662" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#releasea)"/>
+<path d="M525 319H586Q598 319 598 331V365" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none"/>
+<path d="M525 411H586Q598 411 598 399V365" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none"/>
+<path d="M598 365H662" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#releasea)"/>
+<path d="M844 181H958" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#releasea)"/>
+<text x="901" y="164" fill="#41576d" font-size="20" font-weight="400" text-anchor="middle">锁定版本</text>
+<path d="M1140 181H1238" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#releasea)"/>
+<text x="1189" y="164" fill="#41576d" font-size="20" font-weight="400" text-anchor="middle">达标</text>
+<path d="M1049 222V257Q1049 269 1037 269H554" fill="none" stroke="#06776b" stroke-width="2.15" stroke-dasharray="7 6" marker-end="url(#releasef)"/>
+<text x="837" y="254" fill="#06776b" font-size="20" font-weight="400" text-anchor="middle">退回修改，换新样本复验</text>
+<path d="M844 365H958" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#releasea)"/>
+<text x="901" y="349" fill="#41576d" font-size="20" font-weight="400" text-anchor="middle">达标</text>
+<path d="M753 406V456Q753 468 741 468H554" fill="none" stroke="#06776b" stroke-width="2.15" stroke-dasharray="7 6" marker-end="url(#releasef)"/>
+<text x="657" y="453" fill="#06776b" font-size="20" font-weight="400" text-anchor="middle">退回修订</text>
+<path d="M1328 222V543Q1328 555 1316 555H138Q126 555 126 543V311" fill="none" stroke="#06776b" stroke-width="2.15" stroke-dasharray="7 6" marker-end="url(#releasef)"/>
+<rect x="634" y="536" width="172" height="40" rx="10" fill="white" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="720" y="563" fill="#06776b" font-size="21" font-weight="400" text-anchor="middle">灰度反馈</text>
+<g data-step="6" aria-label="主研派单">
+<rect x="28.0" y="229.0" width="196" height="82" rx="10" fill="#205fbc" stroke="#205fbc" stroke-width="1.7" stroke-dasharray="none"/>
+<path d="M2 9h6v6H2z M16 3h6v6h-6z M16 15h6v6h-6z M8 12h4V6h4 M12 12v6h4" transform="translate(45.0 255) scale(1.25)" fill="none" stroke="white" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="146" y="278" fill="white" font-size="23" font-weight="700" text-anchor="middle">主研派单</text>
+</g>
+<g data-step="6" aria-label="全局 Prompt">
+<rect x="321.0" y="104.0" width="204" height="62" rx="10" fill="white" stroke="#80a8dd" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="423" y="143" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">全局 Prompt</text>
+</g>
+<g data-step="6" aria-label="工具规则">
+<rect x="321.0" y="196.0" width="204" height="62" rx="10" fill="white" stroke="#80a8dd" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="423" y="235" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">工具规则</text>
+</g>
+<g data-step="6" aria-label="样本数据">
+<rect x="321.0" y="288.0" width="204" height="62" rx="10" fill="white" stroke="#80a8dd" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="423" y="327" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">样本数据</text>
+</g>
+<g data-step="6" aria-label="评判标准">
+<rect x="321.0" y="380.0" width="204" height="62" rx="10" fill="white" stroke="#80a8dd" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="423" y="419" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">评判标准</text>
+</g>
+<g data-step="7" aria-label="开发回放">
+<rect x="662.0" y="140.0" width="182" height="82" rx="10" fill="white" stroke="#9aabbc" stroke-width="1.7" stroke-dasharray="none"/>
+<path d="M8 3h8M10 3v7L4 20q0 1 2 1h12q2 0 2-1l-6-10V3M8 14h8" transform="translate(679.0 166) scale(1.25)" fill="none" stroke="#41576d" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="773" y="189" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">开发回放</text>
+</g>
+<g data-step="8" aria-label="独立验收">
+<rect x="958.0" y="140.0" width="182" height="82" rx="10" fill="white" stroke="#70b7a6" stroke-width="1.7" stroke-dasharray="none"/>
+<path d="M12 2l8 3v6q0 7-8 11Q4 18 4 11V5z M8 12l3 3 5-6" transform="translate(975.0 166) scale(1.25)" fill="none" stroke="#06776b" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1069" y="189" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">独立验收</text>
+</g>
+<g data-step="9" aria-label="人工审批">
+<rect x="1238.0" y="140.0" width="180" height="82" rx="10" fill="white" stroke="#9aabbc" stroke-width="1.7" stroke-dasharray="none"/>
+<path d="M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M3 21v-2q0-5 9-5 M14 18l3 3 5-7" transform="translate(1255.0 166) scale(1.25)" fill="none" stroke="#41576d" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1348" y="189" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">人工审批</text>
+</g>
+<g data-step="8" aria-label="专项验收">
+<rect x="662.0" y="324.0" width="182" height="82" rx="10" fill="white" stroke="#70b7a6" stroke-width="1.7" stroke-dasharray="none"/>
+<path d="M12 2l8 3v6q0 7-8 11Q4 18 4 11V5z M8 12l3 3 5-6" transform="translate(679.0 350) scale(1.25)" fill="none" stroke="#06776b" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="773" y="373" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">专项验收</text>
+</g>
+<g data-step="8" aria-label="审批入库">
+<rect x="958.0" y="324.0" width="182" height="82" rx="10" fill="white" stroke="#9aabbc" stroke-width="1.7" stroke-dasharray="none"/>
+<path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0 M4 6v12c0 4 16 4 16 0V6 M4 12c0 4 16 4 16 0" transform="translate(975.0 350) scale(1.25)" fill="none" stroke="#41576d" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1069" y="373" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">审批入库</text>
+</g>
+</svg>

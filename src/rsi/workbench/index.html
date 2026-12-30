@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>RSI 研究蜂群 · 运行全图</title>
+<style>/* CSS */</style>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap line">
+    <div class="brand"><svg width="31" height="32" viewBox="0 0 34 35" aria-hidden="true">
+      <path d="M17 1 32 9.5v16L17 34 2 25.5v-16Z" fill="#215ab5"/>
+      <path d="M10 14 17 10 24 14v7l-7 4-7-4Zm0 0 7 4 7-4m-7 4v7" stroke="white" stroke-width="1.5" stroke-linejoin="round" fill="none"/>
+      <g fill="white"><circle cx="17" cy="10" r="2.4"/><circle cx="10" cy="21" r="2.4"/><circle cx="24" cy="21" r="2.4"/></g>
+    </svg> RSI 研究蜂群</div>
+    <span class="bar-title">运行工作台</span>
+    <div class="spacer"></div>
+    <span id="connection"></span><div class="line" id="tools"></div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="notice" role="alert" hidden></div>
+  <section id="summary" aria-label="任务概况"></section>
+  <nav class="line" id="navigation" aria-label="运行视图">
+    <div class="tabs line">
+      <button data-tab="map">全局架构</button>
+      <button data-tab="compare">实验对比</button>
+      <button data-tab="events">执行记录</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="line actions" id="playback"></div>
+  </nav>
+  <div id="scrub" hidden>
+    <div class="line"><button id="back" aria-label="上一步">‹</button>
+      <button id="play">播放</button>
+      <input type="range" id="step" min="1" value="1" aria-label="回放到第几条记录">
+      <button id="forward" aria-label="下一步">›</button>
+      <output id="position" for="step"></output>
+      <button data-action="latest">返回最新</button>
+    </div>
+    <div id="frame"></div>
+  </div>
+  <section id="map" aria-label="研究架构图">
+    <div id="lanes"></div>
+    <svg id="wires" xmlns="http://www.w3.org/2000/svg" aria-label="可点选的数据流向"></svg>
+  </section>
+  <section id="below"></section>
+  <section id="compare" hidden></section>
+  <section id="events" hidden></section>
+  <div id="announcement" class="sr" role="status"></div>
+</main>
+<dialog id="drawer" aria-labelledby="dtitle">
+  <div class="line dhead"><div><small id="dkind"></small><h2 id="dtitle"></h2></div>
+    <div class="spacer"></div><button aria-label="关闭" data-action="close" class="close">×</button>
+  </div>
+  <div id="details"></div>
+</dialog>
+<script type="application/json" id="payload">/* DATA */</script>
+<script>/* JS */</script>
+</body>
+</html>

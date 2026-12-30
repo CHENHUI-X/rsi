@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="review" viewBox="0 0 1440 600" width="1440" height="600" role="group" aria-labelledby="reviewtitle reviewdesc" font-family="Arial, WenQuanYi Micro Hei, Microsoft YaHei, sans-serif" text-anchor="middle">
+<title id="reviewtitle">并行分析与独立审查</title><desc id="reviewdesc">同一批场景证据分发给三个独立上下文。初稿交齐后互评，审查员决定退回或进入验证。</desc>
+<defs>
+<marker id="reviewa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L7 4 0 8Z" fill="#526579"/></marker>
+<marker id="reviewf" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L7 4 0 8Z" fill="#06776b"/></marker>
+</defs>
+<rect width="1440" height="600" fill="white"/>
+<rect x="304" y="52" width="270" height="448" rx="16" fill="#f4f8ff" stroke="#adc6ed" stroke-width="1.7" stroke-dasharray="6 5"/>
+<text x="327" y="87" fill="#205fbc" font-size="21" font-weight="700" text-anchor="start">三路独立分析</text>
+<path d="M220 275H254Q266 275 266 263V161Q266 149 278 149H343" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#reviewa)"/>
+<path d="M254 275H343" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#reviewa)"/>
+<path d="M254 275Q266 275 266 287V389Q266 401 278 401H343" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#reviewa)"/>
+<path d="M533 149H592Q604 149 604 161V275" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none"/>
+<path d="M533 401H592Q604 401 604 389V275" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none"/>
+<path d="M533 275H660" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#reviewa)"/>
+<path d="M838 275H958" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#reviewa)"/>
+<text x="898" y="258" fill="#41576d" font-size="19" font-weight="400" text-anchor="middle">初稿与异议</text>
+<path d="M1146 275H1240" fill="none" stroke="#526579" stroke-width="2.15" stroke-dasharray="none" marker-end="url(#reviewa)"/>
+<text x="1193" y="258" fill="#41576d" font-size="20" font-weight="400" text-anchor="middle">通过</text>
+<path d="M1052 316V454Q1052 466 1040 466H574" fill="none" stroke="#06776b" stroke-width="2.15" stroke-dasharray="7 6" marker-end="url(#reviewf)"/>
+<text x="789" y="452" fill="#06776b" font-size="20" font-weight="400" text-anchor="middle">反例与补证要求</text>
+<path d="M1330 316V541Q1330 553 1318 553H132Q120 553 120 541V316" fill="none" stroke="#06776b" stroke-width="2.15" stroke-dasharray="7 6" marker-end="url(#reviewf)"/>
+<rect x="578" y="533" width="284" height="40" rx="10" fill="white" stroke="none" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="720" y="561" fill="#06776b" font-size="21" font-weight="400" text-anchor="middle">假设被推翻，重新分析</text>
+<g data-step="2" aria-label="场景证据">
+<rect x="20.0" y="234.0" width="200" height="82" rx="10" fill="white" stroke="#9aabbc" stroke-width="1.7" stroke-dasharray="none"/>
+<path d="M5 2h9l5 5v15H5z M13 2v6h6 M9 12h6M9 16h5" transform="translate(37.0 260) scale(1.25)" fill="none" stroke="#41576d" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="140" y="283" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">场景证据</text>
+</g>
+<g data-step="3" aria-label="业务分析">
+<rect x="343.0" y="113.0" width="190" height="72" rx="10" fill="white" stroke="#80a8dd" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="438" y="157" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">业务分析</text>
+</g>
+<g data-step="3" aria-label="链路分析">
+<rect x="343.0" y="239.0" width="190" height="72" rx="10" fill="white" stroke="#80a8dd" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="438" y="283" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">链路分析</text>
+</g>
+<g data-step="3" aria-label="数据分析">
+<rect x="343.0" y="365.0" width="190" height="72" rx="10" fill="white" stroke="#80a8dd" stroke-width="1.7" stroke-dasharray="none"/>
+<text x="438" y="409" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">数据分析</text>
+</g>
+<g data-step="3" aria-label="交叉复核">
+<rect x="660.0" y="234.0" width="178" height="82" rx="10" fill="white" stroke="#80a8dd" stroke-width="1.7" stroke-dasharray="none"/>
+<path d="M3 4h3v3H3z M3 10.5h3v3H3z M3 17h3v3H3z M10 5.5h11 M10 12h11 M10 18.5h11" transform="translate(677.0 260) scale(1.25)" fill="none" stroke="#205fbc" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="769" y="283" fill="#162f47" font-size="21" font-weight="700" text-anchor="middle">交叉复核</text>
+</g>
+<g data-step="4" aria-label="独立审查">
+<rect x="958.0" y="234.0" width="188" height="82" rx="10" fill="white" stroke="#70b7a6" stroke-width="1.7" stroke-dasharray="none"/>
+<path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M15 15l6 6 M7 10l2 2 4-4" transform="translate(975.0 260) scale(1.25)" fill="none" stroke="#06776b" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1072" y="283" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">独立审查</text>
+</g>
+<g data-step="5" aria-label="诊断实验">
+<rect x="1240.0" y="234.0" width="180" height="82" rx="10" fill="white" stroke="#9aabbc" stroke-width="1.7" stroke-dasharray="none"/>
+<path d="M8 3h8M10 3v7L4 20q0 1 2 1h12q2 0 2-1l-6-10V3M8 14h8" transform="translate(1257.0 260) scale(1.25)" fill="none" stroke="#41576d" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1350" y="283" fill="#162f47" font-size="23" font-weight="700" text-anchor="middle">诊断实验</text>
+</g>
+</svg>

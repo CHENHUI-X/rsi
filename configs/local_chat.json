@@ -1,0 +1,23 @@
+{
+  "command": ["python3", "../scripts/local_chat.py", "18080"],
+  "models": {
+    "default": "local-research",
+    "research.2": "local-research",
+    "optimize": "local-research",
+    "respond": "local-reply",
+    "grade": "local-judge",
+    "verify": "local-judge"
+  },
+  "grading": "judge",
+  "rules": {
+    "min_low": 2,
+    "min_control": 2,
+    "max_per_group": 12,
+    "min_holdout": 12,
+    "min_gain_pp": 1,
+    "max_regressions": 0,
+    "max_trials": 3,
+    "max_calls": 600,
+    "timeout": 120
+  }
+}

@@ -1,0 +1,1303 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self' about:; img-src data:; base-uri 'none'; form-action 'none'">
+<title>RSI 自主研究引擎 · 全局架构与研究蜂群</title>
+<style>
+:root{color-scheme:light;--blue:#1953a2;--ink:#133252;--text:#345272;--line:#cfdeee;--nav:58px;--extra:0px}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC","WenQuanYi Micro Hei",sans-serif}
+[hidden]{display:none!important}
+body:has(dialog[open]){overflow:hidden}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:7px;line-height:1.3;font:inherit;color:var(--blue);background:#fff;font-weight:600;cursor:pointer;padding:6px 13px;white-space:nowrap;min-height:36px}
+button:hover{background:#eef5ff;border-color:#93b3e2}
+button:disabled{cursor:default;opacity:.38}
+button:focus-visible{outline:3px solid #78a9e9;outline-offset:2px}
+button svg{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header{border-bottom:1px solid #d8e4f2}
+.tools,nav,.actions,.reference-head,.steps{display:flex;align-items:center;gap:10px}
+.tools{max-width:1740px;padding:9px clamp(14px,2.25vw,40px);margin:auto;min-height:var(--nav)}
+nav{gap:6px}
+.case-label{padding:0 8px 0 18px;font-size:14px;color:#546e8d;white-space:nowrap;margin-left:5px;border-left:1px solid #c7d7ec}
+nav button{background:none;border-color:transparent;font-weight:500;color:#3c587a}
+nav button[aria-pressed="true"]{background:#e9f2ff;color:#154e9f;font-weight:650}
+#hint{color:#4e6883;font-size:14px;white-space:nowrap;margin-left:auto;margin-right:6px}
+.actions{margin-left:auto;gap:9px}
+#hint+.actions{margin-left:0}
+button.primary{background:#1f58ac;color:white;border-color:#1f58ac}
+button.primary:hover{background:#16488e}
+.mobile-only,#narrow,#appendix{display:none}
+#story{width:calc(100% - 5vw);max-width:1590px;margin:9px auto 0;display:flex;align-items:center;gap:12px;border:1px solid #cedff1;border-radius:8px;background:#f5f9ff;padding:9px 16px;color:#304d6a}
+#story strong{color:var(--blue);font-size:16px;flex-shrink:0}
+#explain{text-wrap:pretty}
+#story .steps{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;gap:12px;font-size:14px}
+#story .steps button{min-height:33px;padding:5px 10px}
+#story .steps svg{width:16px;height:16px}
+#stage{max-width:100%;overflow:auto;position:relative;scrollbar-width:thin;scrollbar-color:#adc3dd #f5f8fd}
+#canvas{width:min(100%,max(880px,calc((100dvh - var(--nav) - var(--extra) - 4px) * 1.4732)));max-width:1800px;margin:auto}
+body.magnified #canvas{width:max(1360px,120vw);max-width:none}
+#global-map{display:block;width:100%;height:auto}
+.hot{cursor:pointer;outline:0}
+.hot .border{transition:stroke .1s ease}
+@media screen{.hot:is(:hover,:focus-visible) .border{stroke:#155cb7;stroke-width:2.8px}
+.hot.current:not(:focus-visible,:hover) .border{stroke:#73a6e1;stroke-width:1.55px}
+.hot.block:is(:hover,:focus-visible,.current) .border{fill:#ebf3ff}
+.hot.connector:is(:hover,:focus-visible,.current) .wire{stroke-width:3.7px}
+#global-map:has(#global-rules.current) :is(#global-options,#global-specialist,#global-boundary,#global-rejoin,#global-child).current:not(:focus-visible,:hover) .border,
+#global-map:has(#global-delivery.current) :is(#global-report,#global-release,#global-opinion).current:not(:focus-visible,:hover) .border{stroke:none;fill:none}
+.hot.connector:focus-visible .touch{stroke:#b8d8fe}
+.hot.muted:not(:hover,:focus-visible){opacity:.38}
+.hot path.touch{pointer-events:stroke}
+.hot rect.touch{pointer-events:all}
+#global-control .hot:is(:hover,:focus-visible,.current) .border{stroke:#fff;stroke-width:2;fill:#fff;fill-opacity:.08}
+#global-control .hot.current:not(:focus-visible,:hover) .border{stroke:none;fill-opacity:.1}
+#global-control:not(:has(.muted)) .hot.current:not(:focus-visible,:hover) .border{fill:none}
+#global-control .muted:not(:hover,:focus-visible){opacity:.68}
+#global-control:has(.muted):not(:has(.current,:focus-visible,:hover)){opacity:.37}
+#global-control:not(:has(.current)) .muted{opacity:1}
+#global-map .hive-row .current:not(:focus-visible,:hover) .border{stroke:none;fill:none}
+#global-map .hive-row .role.current:not(:focus-visible,:hover) .border{stroke:#7fabe0;stroke-width:1.7px;fill:#f5f9ff}
+#global-map .hive-row .boss.current:not(:focus-visible,:hover) .border{fill:#eaf2ff}
+#global-map .hive-row .own.current:not(:focus-visible,:hover) .border{stroke:#a388df;fill:#f4f0ff}
+#global-map .hive-row .blind.current:not(:focus-visible,:hover) .border{stroke:#6fbba8;fill:#ecf9f5}
+#global-map .hot:is(.related,.marked,.recipient){opacity:1}
+#global-map .hive-row .role:is(.marked,.related) .border{stroke:#205ab0;stroke-width:2.6px;fill:#e5efff}
+#global-map .hive-row .own:is(.marked,.related) .border{stroke:#7551bd;fill:#eee7ff}
+#global-map .hive-row .role.recipient .border,#global-map .returns .marked .border{stroke:#b45b1b;stroke-width:2.6px;fill:#fff1df}
+#global-map .step.current:not(:hover,:focus-visible) .wire{stroke-width:2.1px}
+#global-map .returns .current:not(:focus-visible,:hover) .border{stroke:none;fill:#fff1df}
+#global-map :is(#global-method,#global-rules,#global-swarm,#global-voting,#global-delivery).current:not(:focus-visible,:hover) .border{stroke:none;fill:none}}
+dialog{padding:0;max-height:92dvh;border:none;color:var(--ink);border-radius:14px;background:white;box-shadow:0 14px 55px #142b4933}
+dialog::backdrop{background:#122e4c55}
+#detail{width:min(640px,94vw);max-width:none}
+@media screen and (min-width:920px){
+ body:not(.magnified) #detail.hive-info{margin-right:1.5vw;width:min(455px,34.8vw)}
+ body:not(.magnified) #detail.hive-info::backdrop{background:rgba(18,46,76,.15)}
+ .hive-info .dialog-head{padding:16px 18px}
+ .hive-info .dialog-head h2{font-size:19px}
+ .hive-info #facts{display:block;font-size:15px;padding:14px 18px}
+ .hive-info #facts dt:not(:first-child){margin-top:12px}
+ .hive-info#detail footer{padding:12px 18px}
+}
+.dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;padding:20px 24px;border-bottom:1px solid #d6e2ef;background:#f6f9fe;position:sticky;top:0}
+.dialog-head h2{font-size:21px;font-weight:700;line-height:1.4;margin:4px 0 0}
+#eyebrow{font-size:14px;color:#24569d}
+#dismiss{padding:5px 9px}
+#facts{padding:20px 24px;margin:0;font-size:16px;display:grid;grid-template-columns:minmax(72px,auto) 1fr;gap:15px 18px}
+#facts dt{color:#1d559b;font-weight:650}
+#facts dd{margin:0;color:#2c455f}
+#detail footer{border-top:1px solid #d9e5f3;padding:15px 24px}
+#swarm{width:100vw;height:100dvh;max-height:none;max-width:none;border-radius:0;margin:0}
+#swarm[open]{display:flex;flex-direction:column}
+.reference-head{border-bottom:1px solid #ccdff1;background:#f2f7fe;color:#264866;min-height:54px;padding:8px 22px;gap:14px;line-height:1.5}
+.reference-head strong{color:#163e72;font-size:16px;white-space:nowrap}
+.reference-head span{font-size:14px;padding-left:14px;border-left:1px solid #c6d6ea}
+#inner{display:block;border:0;width:100%;flex:1;min-height:0}
+#back{font-size:14px;padding:5px 11px}
+@media(max-width:1150px){.tools{gap:4px}.tools button{padding:5px 9px;font-size:14px}#hint{font-size:13px}}
+@media(max-width:1330px){
+ #hint{display:none}
+ #hint+.actions{margin-left:auto}
+ .tools button{font-size:14px;padding:6px 10px}
+ #story{font-size:14px}
+}
+@media(max-width:1070px){
+ .case-label{display:none}
+ .tools nav button{padding-inline:7px}
+ nav{gap:1px}
+}
+@media(max-width:900px){
+ .reference-head span,.optional{display:none}
+}
+@media(max-width:800px){
+ :root{--nav:52px}
+ .tools{flex-wrap:wrap;padding:8px 12px;gap:6px}
+ .tools button{font-size:14px;padding:5px 8px;min-height:34px}
+ #print,#zoom{display:none}
+ .mobile-only{display:inline-flex}
+ .actions{gap:6px}
+ nav{gap:0}
+ #story{width:calc(100% - 24px);align-items:start;display:grid;grid-template-columns:1fr auto;padding:10px;gap:6px;font-size:14px}
+ #story strong{font-size:15px;align-self:center}
+ #story .steps{grid-column:2;grid-row:1;gap:6px}
+ #explain{grid-column:1 / -1}
+ #story .steps button{min-height:30px;padding:4px 8px}
+ #canvas{width:1320px}
+ body:not(.flat) #stage{display:none}
+ body:not(.flat) #narrow{display:block;padding:14px 14px 28px}
+ #narrow h1{font-size:21px;margin:0 0 4px}
+ #narrow p{font-size:14px;margin:6px 0 12px;color:var(--text)}
+ #narrow h2{font-size:17px;padding:8px 0 7px;margin:0}
+ #narrow .row{display:flex;flex-direction:column;margin-bottom:9px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+ .row button{display:grid;grid-template-columns:65px 1fr;text-align:left;gap:3px 9px;white-space:normal;width:100%;line-height:1.5;font-weight:400;color:var(--text);padding:10px 23px 10px 11px;font-size:14px;align-items:start;position:relative;border:0;border-radius:0;min-height:44px}
+ .row button+button{border-top:1px solid #dfe7f1}
+ .row button b{display:block;color:#174c8a;font-size:14px;font-weight:650}
+ .row button span{overflow-wrap:anywhere}
+ .row button:after{content:"›";position:absolute;right:9px;top:calc(50% - 9px);color:#4974af;font-size:18px;line-height:1}
+ .hive button{display:flex;align-items:center;justify-content:flex-start;min-height:0;padding:0;gap:4px}
+ .hive button:after{display:none}
+ .hive button+button{border-top:0}
+ .hive button.hive-note{background:#f1f6fd;padding:9px 7px;font-size:clamp(11px,3.25vw,14px)}
+ .hive .hive-note b{color:#6242aa;font-size:inherit}
+ .mobile-stage{border-top:1px solid #d6e2f1;padding:0 6px 9px}
+ .hive button.phase{justify-content:space-between;min-height:37px;font-size:13px;padding-inline:2px}
+ .hive button.phase b{color:#153052;font-size:clamp(12px,3.42vw,14px)}
+ .hive button.phase span{font-size:clamp(11px,3.05vw,13px)}
+ .hive button[data-key=p4] :is(b,span){color:#006f63}
+ .mobile-chain{--gap:clamp(12px,3.4vw,22px);display:grid;align-items:stretch;grid-template-columns:1fr var(--gap) 1fr var(--gap) 1fr}
+ .mobile-chain.count-4{grid-template-columns:repeat(3,1fr var(--gap)) 1fr}
+ .mobile-chain.count-1{grid-template-columns:29% var(--gap) 1fr}
+ .mobile-chain.count-1 :is(.role,.bridge){grid-row:1/3}
+ .mobile-chain .decision{grid-column:3;padding:2px 0 2px 3px;font-size:clamp(11px,3.05vw,14px);color:#143254}
+ .mobile-chain .decision b{color:#006f63;font-size:inherit;white-space:nowrap}
+ .mobile-chain .blindfail b{color:#a14d13}
+ .mobile-chain .bridge{position:relative;justify-content:center;color:#567fab;background:linear-gradient(currentColor,currentColor) center / calc(100% - 5px) 1.5px no-repeat}
+ .mobile-chain .bridge:hover,.mobile-chain .bridge:focus-visible{color:#174c8a;background-color:#e5f0fc}
+ .mobile-chain .bridge:before{content:"";position:absolute;right:0;top:calc(50% - 3px);border-left:5px solid currentColor;border-block:3px solid transparent}
+ .mobile-chain button.role{flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px solid #c4d6ed;border-radius:5px;background:#fafcff;gap:2px;font-size:clamp(11px,3.16vw,14px);line-height:1.35;min-height:45px;padding:4px 0}
+ .mobile-chain button.role b{font-size:clamp(12px,3.38vw,15px);color:var(--ink)}
+ .mobile-chain button.boss{background:#eaf2ff;border-color:#9dbceb}
+ .mobile-chain button.boss b{color:var(--blue)}
+ .mobile-chain button.own{background:#f4f0ff;border-color:#b69ae9}
+ .mobile-chain button.own b{color:#58369f}
+ .mobile-chain button.blind{background:#ecf9f5;border-color:#88cdbf}
+ .mobile-chain button.blind b{color:#006f63}
+ .hive button.hive-rule{font-size:clamp(11px,3.18vw,14px);padding:4px 7px;gap:9px}
+ .hive .hive-rule b{font-size:inherit;flex:none}
+ .hive button[data-key=voting]{border-top:1px solid #d6e2f1;padding-top:7px}
+ .hive button[data-key=stop]{padding-bottom:7px}
+ .return-list{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #e6d7c8;background:#fffbf6;gap:2px;padding:6px}
+ .return-list button{background:transparent;color:var(--ink);flex-direction:column;align-items:center;font-size:clamp(11px,3.15vw,14px);padding:3px 0}
+ .return-list button b,.return-list button[data-key=revision]{color:#98450c;font-size:inherit;font-weight:650}
+ .return-list button[data-key=revision]{grid-column:1/-1;align-items:flex-start;font-size:13px;padding:0 0 2px 2px}
+ .hive button.role:is(.marked,.related){outline:2px solid #2b62ad;outline-offset:-2px}
+ .hive button.own:is(.marked,.related){outline-color:#7d55c6}
+ .hive :is(button.role.recipient,.return-list button.marked){outline:2px solid #af5715;outline-offset:-2px;background:#fff0de}
+ .row button.branched{background:#faf9fe}
+ .row button.branched b{color:#5b389c}
+ .row button.delivery{background:#fffbf5}
+ .row button.delivery b{color:#874609}
+ .row button.method{grid-template-columns:102px 1fr;background:#f2faf9}
+ .row button.method b{color:#086858}
+ .row button:focus-visible{outline-offset:-3px}
+ .reference-head{min-height:48px;padding:7px 12px}
+ #detail{max-height:88dvh}
+ .dialog-head{padding:16px 18px}
+ .dialog-head h2{font-size:18px}
+ #facts{display:block;padding:14px 18px;font-size:15px}
+ #facts dt:not(:first-child){margin-top:12px}
+ #detail footer{padding:12px 18px}
+ #detail footer button{white-space:normal;text-align:left;font-size:14px}
+}
+@media(max-width:680px){
+ header{display:flex;flex-direction:column}
+ .tools{display:grid;grid-template-columns:1fr;width:100%}
+ .tools nav{justify-content:space-between;border-top:1px solid #e4edf8;padding-top:5px}
+ nav button{flex:1}
+ .tools .actions{grid-row:1;width:100%;justify-content:space-between}
+ .actions:before{content:"RSI";color:var(--ink);font-size:18px;font-weight:750;margin-right:auto}
+ .tools button{font-size:13px}
+}
+@media(max-width:560px){
+ .tools nav button{font-size:13px;padding:5px 1px}
+}
+@media(max-width:510px){
+ .mobile-chain.count-4{grid-template-columns:1fr var(--gap) 1fr;grid-template-rows:1fr 14px 1fr}
+ .count-4 .bridge:nth-child(4){grid-column:3;grid-row:2;background-size:1.5px calc(100% - 5px)}
+ .count-4 .bridge:nth-child(4):before{border:3px solid transparent;border-bottom:0;border-top:5px solid currentColor;right:calc(50% - 3px);top:auto;bottom:0}
+ .count-4 .role:nth-child(5){grid-column:3;grid-row:3}
+ .count-4 .bridge:nth-child(6){grid-column:2;grid-row:3;transform:rotate(180deg)}
+ .count-4 .role:last-child{grid-column:1;grid-row:3}
+}
+@media(max-width:360px){.tools{padding-inline:5px}.tools nav button{font-size:12px;padding-inline:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@page{size:A3 landscape;margin:10mm}
+@media print{
+ html,body{width:100%;margin:0;overflow:visible!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ header,#story,#narrow,dialog,dialog[open],noscript{display:none!important}
+ #stage,#appendix{display:flex!important;flex-direction:column;justify-content:center;align-items:stretch;width:100%;height:274mm;overflow:visible;break-inside:avoid}
+ #appendix:empty{display:none!important}
+ #stage{break-after:page}
+ #canvas,body.magnified #canvas{width:100%;max-width:none}
+ #global-map,#appendix svg{display:block;width:100%;height:auto;min-width:0}
+ #global-map .hot{opacity:1!important}
+ #global-map .hot .border{stroke-width:1.6}
+ #global-map .hot .wire{stroke-width:2.25}
+ #appendix p{font-size:15pt;text-align:center;color:#2e4c6c;margin:6mm 0 0;padding-top:3mm;border-top:1px solid #ccddef}
+ #appendix .extra{display:none!important}
+ #appendix #line-quiet,#appendix #line-given,#appendix #line-onlyReport{display:inline!important}
+}
+</style>
+<noscript><style>header,#narrow{display:none!important}#stage{display:block!important}</style></noscript>
+</head>
+<body>
+<header>
+<div class="tools">
+<nav aria-label="选择推演路径">
+<button data-route="global" aria-pressed="true">全局架构</button>
+<button data-route="guide" aria-pressed="false">逐步读图</button>
+<span class="case-label">示例推演</span>
+<button data-route="single" aria-pressed="false">单次研究</button>
+<button data-route="watch" aria-pressed="false">持续研究</button>
+<button data-route="recurse" aria-pressed="false">子任务</button>
+<button data-route="improve" aria-pressed="false">自我改进</button>
+</nav>
+<span id="hint">点节点看分工，点箭头看交接</span>
+<div class="actions">
+<button class="mobile-only" id="showMap">看全图</button>
+<button id="zoom" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M6 10h8m-4-4v8m5 1 6 6"/></svg><span>放大</span></button>
+<button id="print" title="打印全局架构和研究蜂群两张图"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM7 11h2"/></svg>打印<span class="optional"> / PDF</span></button>
+<button id="openSwarm" class="primary">研究蜂群详图<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></button>
+</div>
+</div>
+</header>
+<main>
+<div id="story" hidden>
+<strong id="headline"></strong>
+<span id="explain" aria-live="polite"></span>
+<div class="steps">
+<button id="prev" aria-label="上一步"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg></button>
+<output id="position"></output>
+<button id="nextStep" aria-label="下一步"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+</div>
+</div>
+<section id="stage" aria-label="全局架构图">
+<div id="canvas">
+<svg xmlns="http://www.w3.org/2000/svg" id="global-map" width="1320" height="896" viewBox="0 0 1320 896" aria-labelledby="global-title global-desc" role="group">
+<title id="global-title">RSI 自主研究引擎 · 全局架构</title>
+<desc id="global-desc">用户、持续监测或父任务提出研究目标。引擎接入资源，安排研究蜂群按 00 至 04 制定计划、确认课题、设计方案、开展实验与独立验收。研究报告交给发起方，发布改动需要人工批准。子任务复用同一流程并向父任务交回证据。按需复盘多项研究，在新课题上验证改进方法。</desc>
+<defs><style>#global-map text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC","WenQuanYi Micro Hei",sans-serif} .hot text{user-select:none}</style>
+<marker id="rsi-flow" viewBox="0 0 11 12" refX="10.4" refY="6" orient="auto" markerWidth="11" markerHeight="12" markerUnits="userSpaceOnUse"><path d="M0 0 10.8 6 0 12Z" fill="#2058ad"/></marker>
+<marker id="rsi-ask" viewBox="0 0 11 12" refX="10.4" refY="6" orient="auto" markerWidth="11" markerHeight="12" markerUnits="userSpaceOnUse"><path d="M0 0 10.8 6 0 12Z" fill="#6744ae"/></marker>
+<marker id="rsi-back" viewBox="0 0 11 12" refX="10.4" refY="6" orient="auto" markerWidth="11" markerHeight="12" markerUnits="userSpaceOnUse"><path d="M0 0 10.8 6 0 12Z" fill="#00755e"/></marker>
+<marker id="rsi-learn" viewBox="0 0 11 12" refX="10.4" refY="6" orient="auto" markerWidth="11" markerHeight="12" markerUnits="userSpaceOnUse"><path d="M0 0 10.8 6 0 12Z" fill="#0b728d"/></marker>
+<marker id="rsi-revise" viewBox="0 0 11 12" refX="10.4" refY="6" orient="auto" markerWidth="11" markerHeight="12" markerUnits="userSpaceOnUse"><path d="M0 0 10.8 6 0 12Z" fill="#aa530f"/></marker>
+<marker id="rsi-step" viewBox="0 0 9 10" refX="8.8" refY="5" orient="auto" markerWidth="7.5" markerHeight="8.4" markerUnits="userSpaceOnUse"><path d="M0 0 9 5 0 10Z" fill="#698ab5"/></marker>
+</defs>
+<rect x="0" y="0" width="1320" height="896" rx="0" fill="#ffffff" stroke="none" stroke-width="1.6" />
+<g transform="translate(29 16) scale(1.04)"><path d="M17 1 32 9.5v16L17 34 2 25.5v-16Z" fill="#215ab5"/><path d="M10 14 17 10 24 14v7l-7 4-7-4Zm0 0 7 4 7-4m-7 4v7" stroke="white" stroke-width="1.5" stroke-linejoin="round" fill="none"/><circle cx="17" cy="10" r="2.3" fill="white"/><circle cx="10" cy="21" r="2.3" fill="white"/><circle cx="24" cy="21" r="2.3" fill="white"/></g>
+<text x="74" y="43.0" fill="#143254" font-size="26" font-weight="760" text-anchor="start" >RSI 自主研究引擎</text>
+<path d="M300 20V48" fill="none" stroke="#c4d3e8" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+<text x="324" y="40.57" fill="#3b5776" font-size="19" font-weight="510" text-anchor="start" >查明原因、比较方案和优化效果都由研究蜂群完成。验收标准随任务目标确定。</text>
+<text x="1258" y="39.88" fill="#4a627e" font-size="17" font-weight="560" text-anchor="end" >目标架构</text>
+<g id="global-sources" data-key="sources" role="button" tabindex="0" aria-label="研究任务从哪里来" class="hot block">
+<rect x="32" y="72" width="304" height="140" rx="10" fill="#f4f8fe" stroke="#b0c7e4" stroke-width="1.6" class="border"/>
+<g aria-hidden="true" transform="translate(50 84) scale(1.0)" fill="none" stroke="#2058ad" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h10m-4-4 4 4-4 4M3 18h10m-4-4 4 4-4 4M16 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/></g>
+<text x="86" y="104.27" fill="#143254" font-size="21" font-weight="720" text-anchor="start" >研究任务从哪里来</text>
+<text x="54" y="138.23" fill="#3b5776" font-size="18" font-weight="400" text-anchor="start" >用户提出目标或指定课题</text>
+<text x="54" y="166.23" fill="#3b5776" font-size="18" font-weight="400" text-anchor="start" >持续监测时发现异常</text>
+<text x="54" y="194.23" fill="#3b5776" font-size="18" font-weight="400" text-anchor="start" >已有任务拆出一个子问题</text>
+</g>
+<g id="global-goal" data-key="goal" role="button" tabindex="0" aria-label="将研究目标交给引擎" class="hot connector flow">
+<rect x="336" y="126" width="64" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M336 142H400" fill="none" stroke="#2058ad" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-flow)" class="wire"/>
+</g>
+<g id="global-control" >
+<rect x="400" y="72" width="860" height="140" rx="10" fill="#2057a7" stroke="#2057a7" stroke-width="1.6" />
+<g id="global-engine" data-key="engine" role="button" tabindex="0" aria-label="研究引擎如何组织任务" class="hot block">
+<rect x="404" y="76" width="280" height="46" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<g aria-hidden="true" transform="translate(421 85) scale(1.0)" fill="none" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.8"/><path d="M9.4 3.3 10 1.5h4l.6 1.8 2.2.9 2-.7 2.7 2.8-.7 1.9.9 2.2 1.3.6v3l-1.6.6-.9 2.1.7 2-2.8 2.7-2-.8-2 .9-.6 1.5h-3.7l-.6-1.8-2.1-.9-1.9.8-2.7-2.8.7-1.9-.9-2L1 13.8v-3.7l1.8-.6.9-2.1-.7-2 2.8-2.7 1.9.8z"/></g>
+<text x="460" y="105.61" fill="#ffffff" font-size="22" font-weight="720" text-anchor="start" >研究引擎负责调度</text>
+</g>
+<g id="global-schedule" data-key="schedule" role="button" tabindex="0" aria-label="单次任务交付后结束，持续任务按计划检查新数据" class="hot block">
+<rect x="686" y="76" width="568" height="46" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="1236" y="105.23" fill="#f1f6ff" font-size="18" font-weight="470" text-anchor="end" >单次任务交付后结束，持续任务按计划检查新数据</text>
+</g>
+<path d="M420 125H1240" fill="none" stroke="#789ed1" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+<g id="global-project" data-key="project" role="button" tabindex="0" aria-label="接入项目，查找数据、代码和评估接口" class="hot block">
+<rect x="416" y="131" width="274" height="74" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="428" y="157.75" fill="#ffffff" font-size="19.5" font-weight="700" text-anchor="start" >接入项目</text>
+<text x="428" y="191.23" fill="#f5f9ff" font-size="18" font-weight="400" text-anchor="start" >查找数据、代码和评估接口</text>
+</g>
+<g id="global-team" data-key="team" role="button" tabindex="0" aria-label="组建团队，按角色配置模型和工具" class="hot block">
+<rect x="694" y="131" width="278" height="74" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="706" y="157.75" fill="#ffffff" font-size="19.5" font-weight="700" text-anchor="start" >组建团队</text>
+<text x="706" y="191.23" fill="#f5f9ff" font-size="18" font-weight="400" text-anchor="start" >按角色配置模型和工具</text>
+</g>
+<g id="global-guard" data-key="guard" role="button" tabindex="0" aria-label="限定执行范围，检查权限、预算和期限" class="hot block">
+<rect x="976" y="131" width="272" height="74" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="988" y="157.75" fill="#ffffff" font-size="19.5" font-weight="700" text-anchor="start" >限定执行范围</text>
+<text x="988" y="191.23" fill="#f5f9ff" font-size="18" font-weight="400" text-anchor="start" >检查权限、预算和期限</text>
+</g>
+<path d="M692 141V194" fill="none" stroke="#789ed1" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M974 141V194" fill="none" stroke="#789ed1" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g id="global-launch" data-key="launch" role="button" tabindex="0" aria-label="引擎启动研究或恢复任务" class="hot connector flow">
+<path d="M440 212V260" fill="none" stroke="transparent" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" class="touch"/>
+<path d="M440 212V260" fill="none" stroke="#2058ad" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-flow)" class="wire"/>
+<text x="370" y="242.06" fill="#2058ad" font-size="17.5" font-weight="650" text-anchor="middle" >启动研究</text>
+</g>
+<g id="global-progress" data-key="progress" role="button" tabindex="0" aria-label="研究蜂群向引擎报告进度和结果" class="hot connector flow">
+<path d="M606 260V212" fill="none" stroke="transparent" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" class="touch"/>
+<path d="M606 260V212" fill="none" stroke="#2058ad" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-flow)" class="wire"/>
+<text x="700" y="242.06" fill="#2058ad" font-size="17.5" font-weight="650" text-anchor="middle" >汇报进度与结果</text>
+</g>
+<rect x="32" y="260" width="792" height="412" rx="10" fill="#ffffff" stroke="#b0c7e4" stroke-width="1.6" />
+<rect x="33" y="261" width="790" height="37" rx="9" fill="#f1f6fd" stroke="none" stroke-width="1.6" />
+<rect x="33" y="280" width="790" height="18" rx="0" fill="#f1f6fd" stroke="none" stroke-width="1.6" />
+<path d="M33 298H823" fill="none" stroke="#d6e2f1" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+<g id="global-swarm" data-key="swarm" role="button" tabindex="0" aria-label="研究蜂群，查看完整分工和交接。" class="hot block">
+<rect x="36" y="262" width="784" height="34" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="43" y="285.57" fill="#2058ad" font-size="19" font-weight="730" text-anchor="start" >研究蜂群</text>
+<text x="156" y="284.71" fill="#2058ad" font-size="16.5" font-weight="690" text-anchor="start" >协作流程</text>
+<text x="764" y="284.71" fill="#2058ad" font-size="16.5" font-weight="680" text-anchor="middle" >阶段产出</text>
+</g>
+<g class="hive-row" data-stage="p0">
+<g id="global-p0" data-key="p0" role="button" tabindex="0" aria-label="00 制定计划，查看阶段分工。" class="hot block">
+<rect x="36" y="313" width="114" height="32" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<rect x="39" y="316" width="32" height="26" rx="4" fill="#e7f0ff" stroke="none" stroke-width="1.6" />
+<text x="55.0" y="334.02" fill="#2058ad" font-size="14.5" font-weight="700" text-anchor="middle" >00</text>
+<text x="77" y="334.71" fill="#143254" font-size="16.5" font-weight="700" text-anchor="start" >制定计划</text>
+</g>
+<g class="chain">
+<g id="global-plan" data-key="plan" role="button" tabindex="0" aria-label="研究架构师，约定目标与交付物" class="hot block role regular">
+<rect x="156" y="304" width="168" height="50" rx="5" fill="#fbfcff" stroke="#c4d6ed" stroke-width="1.25" class="border"/>
+<text x="240.0" y="323.74" fill="#143254" font-size="16" font-weight="680" text-anchor="middle" >研究架构师</text>
+<text x="240.0" y="344.89" fill="#3b5776" font-size="15" font-weight="430" text-anchor="middle" >约定目标与交付物</text>
+</g>
+<g id="global-proposal" data-key="proposal" role="button" tabindex="0" aria-label="研究计划与适配程序" class="hot connector step">
+<rect x="324" y="313" width="21" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M324 329h21" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g id="global-checkPlan" data-key="checkPlan" role="button" tabindex="0" aria-label="计划审查组，核对基线和指标" class="hot block role regular">
+<rect x="345" y="304" width="168" height="50" rx="5" fill="#fbfcff" stroke="#c4d6ed" stroke-width="1.25" class="border"/>
+<text x="429.0" y="323.74" fill="#143254" font-size="16" font-weight="680" text-anchor="middle" >计划审查组</text>
+<text x="429.0" y="344.89" fill="#3b5776" font-size="15" font-weight="430" text-anchor="middle" >核对基线和指标</text>
+</g>
+<g id="global-approved" data-key="approved" role="button" tabindex="0" aria-label="通过审查的研究计划" class="hot connector step">
+<rect x="513" y="313" width="21" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M513 329h21" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g id="global-enable" data-key="enable" role="button" tabindex="0" aria-label="研究引擎，核验权限与预算" class="hot block role regular">
+<rect x="534" y="304" width="168" height="50" rx="5" fill="#fbfcff" stroke="#c4d6ed" stroke-width="1.25" class="border"/>
+<text x="618.0" y="323.74" fill="#143254" font-size="16" font-weight="680" text-anchor="middle" >研究引擎</text>
+<text x="618.0" y="344.89" fill="#3b5776" font-size="15" font-weight="430" text-anchor="middle" >核验权限与预算</text>
+</g>
+</g>
+<g id="global-out0" data-key="out0" role="button" tabindex="0" aria-label="制定计划的产出，研究计划" class="hot block">
+<rect x="706" y="304" width="114" height="50" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="763" y="334.36" fill="#3b5776" font-size="15.5" font-weight="520" text-anchor="middle" >研究计划</text>
+</g>
+</g>
+<path d="M73 359.5H820" fill="none" stroke="#d6e2f1" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+<g id="global-selectIssue" data-key="selectIssue" role="button" tabindex="0" aria-label="启动获准的研究计划" class="hot connector step">
+<rect x="31" y="345" width="48" height="29" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M55 349v21" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g class="hive-row" data-stage="p1">
+<g id="global-p1" data-key="p1" role="button" tabindex="0" aria-label="01 确认课题，查看阶段分工。" class="hot block">
+<rect x="36" y="374" width="114" height="32" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<rect x="39" y="377" width="32" height="26" rx="4" fill="#e7f0ff" stroke="none" stroke-width="1.6" />
+<text x="55.0" y="395.02" fill="#2058ad" font-size="14.5" font-weight="700" text-anchor="middle" >01</text>
+<text x="77" y="395.71" fill="#143254" font-size="16.5" font-weight="700" text-anchor="start" >确认课题</text>
+</g>
+<g class="chain">
+<g id="global-detect" data-key="detect" role="button" tabindex="0" aria-label="发现 Agent，按需查找共性问题" class="hot block role regular">
+<rect x="156" y="365" width="168" height="50" rx="5" fill="#fbfcff" stroke="#c4d6ed" stroke-width="1.25" class="border"/>
+<text x="240.0" y="384.74" fill="#143254" font-size="16" font-weight="680" text-anchor="middle" >发现 Agent</text>
+<text x="240.0" y="405.89" fill="#3b5776" font-size="15" font-weight="430" text-anchor="middle" >按需查找共性问题</text>
+</g>
+<g id="global-case" data-key="case" role="button" tabindex="0" aria-label="问题线索和成功对照" class="hot connector step">
+<rect x="324" y="374" width="21" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M324 390h21" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g id="global-checkIssue" data-key="checkIssue" role="button" tabindex="0" aria-label="问题审查组，核实课题与证据" class="hot block role regular">
+<rect x="345" y="365" width="168" height="50" rx="5" fill="#fbfcff" stroke="#c4d6ed" stroke-width="1.25" class="border"/>
+<text x="429.0" y="384.74" fill="#143254" font-size="16" font-weight="680" text-anchor="middle" >问题审查组</text>
+<text x="429.0" y="405.89" fill="#3b5776" font-size="15" font-weight="430" text-anchor="middle" >核实课题与证据</text>
+</g>
+<g id="global-issue" data-key="issue" role="button" tabindex="0" aria-label="核实后的研究课题" class="hot connector step">
+<rect x="513" y="374" width="21" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M513 390h21" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g id="global-assign" data-key="assign" role="button" tabindex="0" aria-label="主管，立项并定验收标准" class="hot block role boss">
+<rect x="534" y="365" width="168" height="50" rx="5" fill="#eaf2ff" stroke="#9dbceb" stroke-width="1.25" class="border"/>
+<text x="618.0" y="384.74" fill="#2058ad" font-size="16" font-weight="680" text-anchor="middle" >主管</text>
+<text x="618.0" y="405.89" fill="#3b5776" font-size="15" font-weight="430" text-anchor="middle" >立项并定验收标准</text>
+</g>
+</g>
+<g id="global-out1" data-key="out1" role="button" tabindex="0" aria-label="确认课题的产出，课题与验收标准" class="hot block">
+<rect x="706" y="365" width="114" height="50" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="763" y="384.61" fill="#3b5776" font-size="15.5" font-weight="520" text-anchor="middle" >课题与</text>
+<text x="763" y="406.11" fill="#3b5776" font-size="15.5" font-weight="520" text-anchor="middle" >验收标准</text>
+</g>
+</g>
+<path d="M73 420.5H820" fill="none" stroke="#d6e2f1" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+<g id="global-hypothesis" data-key="hypothesis" role="button" tabindex="0" aria-label="交付研究任务书" class="hot connector step">
+<rect x="31" y="406" width="48" height="29" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M55 410v21" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g class="hive-row" data-stage="p2">
+<g id="global-p2" data-key="p2" role="button" tabindex="0" aria-label="02 设计方案，查看阶段分工。" class="hot block">
+<rect x="36" y="435" width="114" height="32" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<rect x="39" y="438" width="32" height="26" rx="4" fill="#e7f0ff" stroke="none" stroke-width="1.6" />
+<text x="55.0" y="456.02" fill="#2058ad" font-size="14.5" font-weight="700" text-anchor="middle" >02</text>
+<text x="77" y="456.71" fill="#143254" font-size="16.5" font-weight="700" text-anchor="start" >设计方案</text>
+</g>
+<g class="chain">
+<g id="global-research" data-key="research" role="button" tabindex="0" aria-label="独立研究员，各自提出假设" class="hot block role regular">
+<rect x="156" y="426" width="120" height="50" rx="5" fill="#fbfcff" stroke="#c4d6ed" stroke-width="1.25" class="border"/>
+<text x="216.0" y="445.74" fill="#143254" font-size="16" font-weight="680" text-anchor="middle" >独立研究员</text>
+<text x="216.0" y="466.89" fill="#3b5776" font-size="15" font-weight="430" text-anchor="middle" >各自提出假设</text>
+</g>
+<g id="global-ideas" data-key="ideas" role="button" tabindex="0" aria-label="独立提案" class="hot connector step">
+<rect x="276" y="435" width="22" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M276 451h22" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g id="global-peer" data-key="peer" role="button" tabindex="0" aria-label="互评组，用反例检验假设" class="hot block role regular">
+<rect x="298" y="426" width="120" height="50" rx="5" fill="#fbfcff" stroke="#c4d6ed" stroke-width="1.25" class="border"/>
+<text x="358.0" y="445.74" fill="#143254" font-size="16" font-weight="680" text-anchor="middle" >互评组</text>
+<text x="358.0" y="466.89" fill="#3b5776" font-size="15" font-weight="430" text-anchor="middle" >用反例检验假设</text>
+</g>
+<g id="global-idea" data-key="idea" role="button" tabindex="0" aria-label="通过互评的假设" class="hot connector step">
+<rect x="418" y="435" width="22" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M418 451h22" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g id="global-design" data-key="design" role="button" tabindex="0" aria-label="优化研究员，与提案人设计实验" class="hot block role own">
+<rect x="440" y="426" width="120" height="50" rx="5" fill="#f4f0ff" stroke="#b69ae9" stroke-width="1.25" class="border"/>
+<text x="500.0" y="445.74" fill="#58369f" font-size="16" font-weight="680" text-anchor="middle" >优化研究员</text>
+<text x="500.0" y="466.41" fill="#4b427c" font-size="13.6" font-weight="430" text-anchor="middle" >与提案人设计实验</text>
+</g>
+<g id="global-protocol" data-key="protocol" role="button" tabindex="0" aria-label="实验设计" class="hot connector step">
+<rect x="560" y="435" width="22" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M560 451h22" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g id="global-checkDesign" data-key="checkDesign" role="button" tabindex="0" aria-label="方案审查组，核查对照设计" class="hot block role regular">
+<rect x="582" y="426" width="120" height="50" rx="5" fill="#fbfcff" stroke="#c4d6ed" stroke-width="1.25" class="border"/>
+<text x="642.0" y="445.74" fill="#143254" font-size="16" font-weight="680" text-anchor="middle" >方案审查组</text>
+<text x="642.0" y="466.89" fill="#3b5776" font-size="15" font-weight="430" text-anchor="middle" >核查对照设计</text>
+</g>
+</g>
+<g id="global-out2" data-key="out2" role="button" tabindex="0" aria-label="设计方案的产出，假设与实验方案" class="hot block">
+<rect x="706" y="426" width="114" height="50" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="763" y="445.61" fill="#3b5776" font-size="15.5" font-weight="520" text-anchor="middle" >假设与</text>
+<text x="763" y="467.11" fill="#3b5776" font-size="15.5" font-weight="520" text-anchor="middle" >实验方案</text>
+</g>
+</g>
+<path d="M73 481.0H820" fill="none" stroke="#d6e2f1" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+<g id="global-compare" data-key="compare" role="button" tabindex="0" aria-label="提案通过审查后开展实验" class="hot connector step">
+<rect x="31" y="467" width="48" height="28" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M55 471v20" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g class="hive-row" data-stage="p3">
+<g id="global-p3" data-key="p3" role="button" tabindex="0" aria-label="03 对照实验，查看阶段分工。" class="hot block">
+<rect x="36" y="495" width="114" height="32" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<rect x="39" y="498" width="32" height="26" rx="4" fill="#e7f0ff" stroke="none" stroke-width="1.6" />
+<text x="55.0" y="516.02" fill="#2058ad" font-size="14.5" font-weight="700" text-anchor="middle" >03</text>
+<text x="77" y="516.71" fill="#143254" font-size="16.5" font-weight="700" text-anchor="start" >对照实验</text>
+</g>
+<g class="chain">
+<g id="global-implement" data-key="implement" role="button" tabindex="0" aria-label="优化研究员，实施并修订方案" class="hot block role own">
+<rect x="156" y="486" width="120" height="50" rx="5" fill="#f4f0ff" stroke="#b69ae9" stroke-width="1.25" class="border"/>
+<text x="216.0" y="505.74" fill="#58369f" font-size="16" font-weight="680" text-anchor="middle" >优化研究员</text>
+<text x="216.0" y="526.89" fill="#4b427c" font-size="15" font-weight="430" text-anchor="middle" >实施并修订方案</text>
+</g>
+<g id="global-change" data-key="change" role="button" tabindex="0" aria-label="参加对照的方案" class="hot connector step">
+<rect x="276" y="495" width="22" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M276 511h22" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g id="global-test" data-key="test" role="button" tabindex="0" aria-label="实验平台，固定条件做对照" class="hot block role regular">
+<rect x="298" y="486" width="120" height="50" rx="5" fill="#fbfcff" stroke="#c4d6ed" stroke-width="1.25" class="border"/>
+<text x="358.0" y="505.74" fill="#143254" font-size="16" font-weight="680" text-anchor="middle" >实验平台</text>
+<text x="358.0" y="526.89" fill="#3b5776" font-size="15" font-weight="430" text-anchor="middle" >固定条件做对照</text>
+</g>
+<g id="global-stats" data-key="stats" role="button" tabindex="0" aria-label="对照结果和异常" class="hot connector step">
+<rect x="418" y="495" width="22" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M418 511h22" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g id="global-checkResult" data-key="checkResult" role="button" tabindex="0" aria-label="实验审查组，按目标复核证据" class="hot block role regular">
+<rect x="440" y="486" width="120" height="50" rx="5" fill="#fbfcff" stroke="#c4d6ed" stroke-width="1.25" class="border"/>
+<text x="500.0" y="505.74" fill="#143254" font-size="16" font-weight="680" text-anchor="middle" >实验审查组</text>
+<text x="500.0" y="526.89" fill="#3b5776" font-size="15" font-weight="430" text-anchor="middle" >按目标复核证据</text>
+</g>
+<g id="global-findings" data-key="findings" role="button" tabindex="0" aria-label="按任务目标复核的结论" class="hot connector step">
+<rect x="560" y="495" width="22" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M560 511h22" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g id="global-select" data-key="select" role="button" tabindex="0" aria-label="主管，送验结论或版本" class="hot block role boss">
+<rect x="582" y="486" width="120" height="50" rx="5" fill="#eaf2ff" stroke="#9dbceb" stroke-width="1.25" class="border"/>
+<text x="642.0" y="505.74" fill="#2058ad" font-size="16" font-weight="680" text-anchor="middle" >主管</text>
+<text x="642.0" y="526.89" fill="#3b5776" font-size="15" font-weight="430" text-anchor="middle" >送验结论或版本</text>
+</g>
+</g>
+<g id="global-out3" data-key="out3" role="button" tabindex="0" aria-label="对照实验的产出，实验结论或候选版本" class="hot block">
+<rect x="706" y="486" width="114" height="50" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="763" y="505.61" fill="#3b5776" font-size="15.5" font-weight="520" text-anchor="middle" >实验结论</text>
+<text x="763" y="527.11" fill="#3b5776" font-size="15.5" font-weight="520" text-anchor="middle" >或候选版本</text>
+</g>
+</g>
+<path d="M73 541.5H820" fill="none" stroke="#d6e2f1" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+<g id="global-verify" data-key="verify" role="button" tabindex="0" aria-label="按固定标准验收候选或结论" class="hot connector step">
+<rect x="31" y="527" width="48" height="29" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M55 531v21" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g class="hive-row" data-stage="p4">
+<g id="global-p4" data-key="p4" role="button" tabindex="0" aria-label="04 独立验收，查看阶段分工。" class="hot block">
+<rect x="36" y="556" width="114" height="32" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<rect x="39" y="559" width="32" height="26" rx="4" fill="#dff5ed" stroke="none" stroke-width="1.6" />
+<text x="55.0" y="577.02" fill="#00755e" font-size="14.5" font-weight="700" text-anchor="middle" >04</text>
+<text x="77" y="577.71" fill="#143254" font-size="16.5" font-weight="700" text-anchor="start" >独立验收</text>
+</g>
+<g class="chain">
+<g id="global-accept" data-key="accept" role="button" tabindex="0" aria-label="独立验收组，用未见材料复核" class="hot block role blind">
+<rect x="156" y="547" width="174" height="50" rx="5" fill="#ecf9f5" stroke="#88cdbf" stroke-width="1.25" class="border"/>
+<text x="243.0" y="566.74" fill="#006f63" font-size="16" font-weight="680" text-anchor="middle" >独立验收组</text>
+<text x="243.0" y="587.89" fill="#3b5776" font-size="15" font-weight="430" text-anchor="middle" >用未见材料复核</text>
+</g>
+<g id="global-assessment" data-key="assessment" role="button" tabindex="0" aria-label="独立验收的两种结果" class="hot connector step">
+<rect x="330" y="556" width="22" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M330 572h22" fill="none" stroke="#698ab5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-step)" class="wire"/>
+</g>
+<g id="global-pass" data-key="pass" role="button" tabindex="0" aria-label="通过，交付报告，涉及发布须人工审批" class="hot block">
+<rect x="353" y="546" width="349" height="26" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="358" y="564.19" fill="#006f63" font-size="15" font-weight="680" text-anchor="start" >通过</text>
+<text x="399" y="564.19" fill="#143254" font-size="15" font-weight="450" text-anchor="start" >交付报告，涉及发布须人工审批</text>
+</g>
+<g id="global-blindfail" data-key="blindfail" role="button" tabindex="0" aria-label="未过，仅向主管反馈失败摘要" class="hot block">
+<rect x="353" y="572" width="349" height="26" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="358" y="590.19" fill="#a14d13" font-size="15" font-weight="680" text-anchor="start" >未过</text>
+<text x="399" y="590.19" fill="#143254" font-size="15" font-weight="450" text-anchor="start" >仅向主管反馈失败摘要</text>
+</g>
+</g>
+<g id="global-out4" data-key="out4" role="button" tabindex="0" aria-label="独立验收的产出，验收结论与依据" class="hot block">
+<rect x="706" y="547" width="114" height="50" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="763" y="566.61" fill="#006f63" font-size="15.5" font-weight="520" text-anchor="middle" >验收结论</text>
+<text x="763" y="588.11" fill="#006f63" font-size="15.5" font-weight="520" text-anchor="middle" >与依据</text>
+</g>
+</g>
+<path d="M36 602H820" fill="none" stroke="#d6e2f1" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+<g id="global-voting" data-key="voting" role="button" tabindex="0" aria-label="互评、审查和验收每组至少三人，常规表决须过半" class="hot block">
+<rect x="36" y="603" width="420" height="30" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="42" y="623.36" fill="#2058ad" font-size="15.5" font-weight="680" text-anchor="start" >常规评审</text>
+<text x="119" y="623.19" fill="#3b5776" font-size="15" font-weight="400" text-anchor="start" >至少 3 人独立投票，通过或退回须过半。</text>
+</g>
+<g id="global-stop" data-key="stop" role="button" tabindex="0" aria-label="未立项、无可行方案或预算耗尽时停止，记录原因" class="hot block">
+<rect x="463" y="603" width="358" height="30" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="472" y="623.36" fill="#2058ad" font-size="15.5" font-weight="680" text-anchor="start" >停止</text>
+<text x="512" y="623.19" fill="#3b5776" font-size="15" font-weight="400" text-anchor="start" >未立项、无可行方案或预算耗尽时记录原因。</text>
+</g>
+<rect x="33" y="634" width="790" height="37" rx="9" fill="#fffbf6" stroke="none" stroke-width="1.6" />
+<rect x="33" y="634" width="790" height="18" rx="0" fill="#fffbf6" stroke="none" stroke-width="1.6" />
+<path d="M33 634H823" fill="none" stroke="#e6d7c8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+<g id="global-revision" data-key="revision" role="button" tabindex="0" aria-label="人工退回后由谁处理" class="hot block">
+<rect x="36" y="636" width="104" height="32" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="42" y="657.54" fill="#a14d13" font-size="16" font-weight="690" text-anchor="start" >退回去向</text>
+</g>
+<g class="returns">
+<g id="global-backReason" data-key="backReason" role="button" tabindex="0" aria-label="归因有误，回到 02，研究员重查" class="hot block">
+<rect x="150" y="636" width="206" height="32" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="155" y="657.19" fill="#8c4313" font-size="15" font-weight="520" text-anchor="start" >归因有误</text>
+<text x="223" y="657.19" fill="#a14d13" font-size="15" font-weight="680" text-anchor="start" >↩ 02</text>
+<text x="266" y="657.19" fill="#143254" font-size="15" font-weight="500" text-anchor="start" >研究员重查</text>
+</g>
+<g id="global-backChange" data-key="backChange" role="button" tabindex="0" aria-label="改法不当，回到 03，优化研究员修订" class="hot block">
+<rect x="375" y="636" width="227" height="32" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="380" y="657.19" fill="#8c4313" font-size="15" font-weight="520" text-anchor="start" >改法不当</text>
+<text x="448" y="657.19" fill="#a14d13" font-size="15" font-weight="680" text-anchor="start" >↩ 03</text>
+<text x="491" y="657.19" fill="#143254" font-size="15" font-weight="500" text-anchor="start" >优化研究员修订</text>
+</g>
+<g id="global-backTest" data-key="backTest" role="button" tabindex="0" aria-label="验收漏测，回到 04，验收组补测" class="hot block">
+<rect x="621" y="636" width="200" height="32" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="626" y="657.19" fill="#8c4313" font-size="15" font-weight="520" text-anchor="start" >验收漏测</text>
+<text x="694" y="657.19" fill="#a14d13" font-size="15" font-weight="680" text-anchor="start" >↩ 04</text>
+<text x="737" y="657.19" fill="#143254" font-size="15" font-weight="500" text-anchor="start" >验收组补测</text>
+</g>
+</g>
+<g id="global-delegate" data-key="delegate" role="button" tabindex="0" aria-label="按需委托独立问题" class="hot connector ask">
+<rect x="824" y="354" width="96" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M824 370H920" fill="none" stroke="#6744ae" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-ask)" class="wire"/>
+<text x="872" y="354.88" fill="#6744ae" font-size="17" font-weight="650" text-anchor="middle" >按需委托</text>
+</g>
+<g id="global-resume" data-key="resume" role="button" tabindex="0" aria-label="父任务恢复原分支，复核子任务结果" class="hot connector ask">
+<rect x="824" y="438" width="96" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M920 454H824" fill="none" stroke="#6744ae" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-ask)" class="wire"/>
+<text x="872" y="438.88" fill="#6744ae" font-size="17" font-weight="650" text-anchor="middle" >交回结果</text>
+</g>
+<rect x="920" y="260" width="340" height="220" rx="10" fill="#f7f5fd" stroke="#b6a2da" stroke-width="1.6" />
+<g id="global-rules" data-key="rules" role="button" tabindex="0" aria-label="何时需要子任务" class="hot block">
+<rect x="925" y="264" width="330" height="36" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<g aria-hidden="true" transform="translate(936 272) scale(1.0)" fill="none" stroke="#6445aa" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20v-7c0-4 5-5 6-8 1 3 6 4 6 8v7M12 5v13m-3-3 3 3 3-3"/></g>
+<text x="971" y="291.09" fill="#6445aa" font-size="20.5" font-weight="720" text-anchor="start" >何时需要子任务</text>
+</g>
+<g id="global-options" data-key="options" role="button" tabindex="0" aria-label="同一目标，在原课题内比较方案" class="hot block">
+<rect x="925" y="301" width="330" height="28" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="938" y="321.06" fill="#6445aa" font-size="17.5" font-weight="680" text-anchor="start" >同一目标</text>
+<text x="1023" y="321.06" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >在原课题内比较方案</text>
+</g>
+<g id="global-specialist" data-key="specialist" role="button" tabindex="0" aria-label="缺少专长，临时增派专业成员" class="hot block">
+<rect x="925" y="330" width="330" height="28" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="938" y="350.06" fill="#6445aa" font-size="17.5" font-weight="680" text-anchor="start" >缺少专长</text>
+<text x="1023" y="350.06" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >临时增派专业成员</text>
+</g>
+<g id="global-boundary" data-key="boundary" role="button" tabindex="0" aria-label="独立问题，先查重，确认能单独验收" class="hot block">
+<rect x="925" y="359" width="330" height="28" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="938" y="379.06" fill="#6445aa" font-size="17.5" font-weight="680" text-anchor="start" >独立问题</text>
+<text x="1023" y="379.06" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >先查重，确认能单独验收</text>
+</g>
+<g id="global-cycle" data-key="cycle" role="button" tabindex="0" aria-label="循环依赖，回原课题做联合实验" class="hot block">
+<rect x="925" y="388" width="330" height="28" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="938" y="408.06" fill="#6445aa" font-size="17.5" font-weight="680" text-anchor="start" >循环依赖</text>
+<text x="1023" y="408.06" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >回原课题做联合实验</text>
+</g>
+<g id="global-child" data-key="child" role="button" tabindex="0" aria-label="子任务，按授权复用 00–04" class="hot block">
+<rect x="925" y="419" width="330" height="28" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="938" y="439.06" fill="#6445aa" font-size="17.5" font-weight="680" text-anchor="start" >子任务</text>
+<text x="1023" y="439.06" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >按授权复用 00–04</text>
+</g>
+<g id="global-rejoin" data-key="rejoin" role="button" tabindex="0" aria-label="父任务，接回结果，按原目标复核" class="hot block">
+<rect x="925" y="447" width="330" height="28" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="938" y="467.06" fill="#6445aa" font-size="17.5" font-weight="680" text-anchor="start" >父任务</text>
+<text x="1023" y="467.06" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >接回结果，按原目标复核</text>
+</g>
+<path d="M938 417H1242" fill="none" stroke="#ddd1f4" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+<g id="global-result" data-key="result" role="button" tabindex="0" aria-label="通过独立验收后方可交付" class="hot connector back">
+<rect x="824" y="556" width="96" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M824 572H920" fill="none" stroke="#00755e" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-back)" class="wire"/>
+<text x="872" y="556.88" fill="#00755e" font-size="17" font-weight="650" text-anchor="middle" >验收通过</text>
+</g>
+<g id="global-return" data-key="return" role="button" tabindex="0" aria-label="按问题类型退回原负责人" class="hot connector revise">
+<rect x="824" y="636" width="96" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M920 652H824" fill="none" stroke="#aa530f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-revise)" class="wire"/>
+<text x="872" y="636.88" fill="#aa530f" font-size="17" font-weight="650" text-anchor="middle" >人工退回</text>
+</g>
+<rect x="920" y="504" width="340" height="168" rx="10" fill="#fffaf2" stroke="#dfb476" stroke-width="1.6" />
+<g id="global-delivery" data-key="delivery" role="button" tabindex="0" aria-label="报告交付与发布审批的区别" class="hot block">
+<rect x="925" y="509" width="330" height="35" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<g aria-hidden="true" transform="translate(937 513) scale(1.0)" fill="none" stroke="#9c560e" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19H3v-1a6 6 0 0 1 9-5M14 15l3 3 5-6"/><circle cx="9" cy="6" r="4"/></g>
+<text x="971" y="533.09" fill="#9c560e" font-size="20.5" font-weight="720" text-anchor="start" >研究成果如何交付</text>
+</g>
+<g id="global-report" data-key="report" role="button" tabindex="0" aria-label="只交报告，把结论与依据交给发起方" class="hot block">
+<rect x="925" y="544" width="330" height="28" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="938" y="564.05" fill="#844b0e" font-size="17.5" font-weight="680" text-anchor="start" >只交报告</text>
+<text x="1023" y="564.05" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >把结论与依据交给发起方</text>
+</g>
+<g id="global-release" data-key="release" role="button" tabindex="0" aria-label="发布改动，人工批准版本与范围" class="hot block">
+<rect x="925" y="574" width="330" height="28" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="938" y="594.05" fill="#844b0e" font-size="17.5" font-weight="680" text-anchor="start" >发布改动</text>
+<text x="1023" y="594.05" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >人工批准版本与范围</text>
+</g>
+<g id="global-hold" data-key="hold" role="button" tabindex="0" aria-label="关键反例，暂停审批与交付，先复议" class="hot block">
+<rect x="925" y="604" width="330" height="28" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="938" y="624.05" fill="#844b0e" font-size="17.5" font-weight="680" text-anchor="start" >关键反例</text>
+<text x="1023" y="624.05" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >暂停审批与交付，先复议</text>
+</g>
+<g id="global-opinion" data-key="opinion" role="button" tabindex="0" aria-label="人工意见，原文另存，只转达建议" class="hot block">
+<rect x="925" y="634" width="330" height="28" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="938" y="654.05" fill="#844b0e" font-size="17.5" font-weight="680" text-anchor="start" >人工意见</text>
+<text x="1023" y="654.05" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >原文另存，只转达建议</text>
+</g>
+<g id="global-archive" data-key="archive" role="button" tabindex="0" aria-label="汇总各项任务的记录" class="hot connector learn">
+<path d="M265 672V724" fill="none" stroke="transparent" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" class="touch"/>
+<path d="M265 672V724" fill="none" stroke="#0b728d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-learn)" class="wire"/>
+<text x="400" y="704.05" fill="#0b728d" font-size="17.5" font-weight="650" text-anchor="middle" >归档实验结果与失败原因</text>
+</g>
+<g id="global-feedback" data-key="feedback" role="button" tabindex="0" aria-label="记录可共享的人工建议及后续实际效果" class="hot connector learn">
+<path d="M1060 672V724" fill="none" stroke="transparent" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" class="touch"/>
+<path d="M1060 672V724" fill="none" stroke="#0b728d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-learn)" class="wire"/>
+<text x="921" y="704.05" fill="#0b728d" font-size="17.5" font-weight="650" text-anchor="middle" >记录可共享的建议和实际效果</text>
+</g>
+<rect x="32" y="724" width="1228" height="144" rx="10" fill="#f0f9f8" stroke="#88bfbf" stroke-width="1.6" />
+<g id="global-method" data-key="method" role="button" tabindex="0" aria-label="按需改进研究方法，对应详图中的 05" class="hot block">
+<rect x="39" y="729" width="1214" height="44" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<rect x="48" y="737" width="49" height="29" rx="6" fill="#0b728d" stroke="none" stroke-width="1.6" />
+<text x="72.5" y="757.04" fill="#ffffff" font-size="16" font-weight="700" text-anchor="middle" >按需</text>
+<text x="108" y="759.27" fill="#0b728d" font-size="21" font-weight="740" text-anchor="start" >改进研究方法</text>
+<path d="M262 739V765" fill="none" stroke="#a5cdce" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+<text x="284" y="759.23" fill="#143254" font-size="18" font-weight="550" text-anchor="start" >RSI 也能研究自身。分工或实验流程有问题时，可另立课题，按 00–04 验证改进方案。</text>
+</g>
+<g id="global-memory" data-key="memory" role="button" tabindex="0" aria-label="复盘多项研究，查找反复误判或返工的原因" class="hot block">
+<rect x="44" y="777" width="254" height="84" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="52" y="805.57" fill="#0b728d" font-size="19" font-weight="700" text-anchor="start" >复盘多项研究</text>
+<text x="52" y="843.05" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >查找反复误判或返工的原因</text>
+</g>
+<g id="global-self" data-key="self" role="button" tabindex="0" aria-label="提出改进办法，调整分工、实验流程或引擎" class="hot block">
+<rect x="345" y="777" width="264" height="84" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="353" y="805.57" fill="#0b728d" font-size="19" font-weight="700" text-anchor="start" >提出改进办法</text>
+<text x="353" y="843.05" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >调整分工、实验流程或引擎</text>
+</g>
+<g id="global-validation" data-key="validation" role="button" tabindex="0" aria-label="在新课题上验证，用同等预算比较新旧方法" class="hot block">
+<rect x="651" y="777" width="277" height="84" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="659" y="805.57" fill="#0b728d" font-size="19" font-weight="700" text-anchor="start" >在新课题上验证</text>
+<text x="659" y="843.05" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >用同等预算比较新旧方法</text>
+</g>
+<g id="global-adopt" data-key="adopt" role="button" tabindex="0" aria-label="用于后续研究，只采用已验证的方法，可回退" class="hot block">
+<rect x="965" y="777" width="287" height="84" rx="6" fill="transparent" stroke="none" stroke-width="1.6" class="border"/>
+<text x="973" y="805.57" fill="#0b728d" font-size="19" font-weight="700" text-anchor="start" >用于后续研究</text>
+<text x="973" y="843.05" fill="#143254" font-size="17.5" font-weight="400" text-anchor="start" >只采用已验证的方法，可回退</text>
+</g>
+<g id="global-commission" data-key="commission" role="button" tabindex="0" aria-label="提出研究方法改进课题" class="hot connector learn">
+<rect x="302" y="801" width="38" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M302 817h38" fill="none" stroke="#0b728d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-learn)" class="wire"/>
+</g>
+<g id="global-candidate" data-key="candidate" role="button" tabindex="0" aria-label="对照验证新方法" class="hot connector learn">
+<rect x="609" y="801" width="38" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M609 817h38" fill="none" stroke="#0b728d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-learn)" class="wire"/>
+</g>
+<g id="global-verdict" data-key="verdict" role="button" tabindex="0" aria-label="独立验收通过后采用" class="hot connector learn">
+<rect x="927" y="801" width="38" height="32" rx="4" fill="transparent" stroke="none" stroke-width="2" class="touch"/>
+<path d="M927 817h38" fill="none" stroke="#0b728d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-learn)" class="wire"/>
+</g>
+<g id="global-next" data-key="next" role="button" tabindex="0" aria-label="只在后续研究启用已通过验收的方法" class="hot connector learn">
+<path d="M1260 817H1280Q1292 817 1292 805V154Q1292 142 1280 142H1260" fill="none" stroke="transparent" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" class="touch"/>
+<path d="M1260 817H1280Q1292 817 1292 805V154Q1292 142 1280 142H1260" fill="none" stroke="#0b728d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#rsi-learn)" class="wire"/>
+</g>
+</svg>
+</div>
+</section>
+<section id="narrow" aria-label="按阅读顺序查看全局架构"></section>
+<section id="appendix" aria-label="研究蜂群详图"></section>
+</main>
+<dialog id="detail" aria-labelledby="title">
+<div class="dialog-head">
+<div><div id="eyebrow"></div><h2 id="title"></h2></div>
+<button id="dismiss" aria-label="关闭说明"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+</div>
+<dl id="facts"></dl>
+<footer><button id="more"></button></footer>
+</dialog>
+<dialog id="swarm" aria-label="研究蜂群架构详图">
+<div class="reference-head">
+<button id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>返回全局图</button>
+<strong>研究蜂群 · 分工与交接</strong>
+<span>用户任务和子任务都按 00–04 研究。05 按需复盘多个课题，用新课题验证改进方案。</span>
+</div>
+<iframe id="inner" title="研究蜂群交互图，点节点查看分工和指标"></iframe>
+</dialog>
+<!-- 研究蜂群交互详图，供全局图与技术方案离线展开。 -->
+<script id="original" type="application/json">
+"<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n<title>RSI 研究蜂群 · 自主研究引擎架构图<\/title>\n<style>\n:root{color-scheme:light;--blue:#2058af;--ink:#142f4e;--muted:#49637e;--line:#d5e1f0;--space:56px}\n*{box-sizing:border-box}\nbody{margin:0;color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",\"Noto Sans CJK SC\",\"WenQuanYi Micro Hei\",\"WenQuanYi Zen Hei\",sans-serif;background:white}\nbutton,select{color:inherit;font:inherit;cursor:pointer}\nbutton{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}\nbutton:hover{background:#f2f7ff;border-color:#a6bfe2;color:#194e9f}\nbutton:focus-visible,select:focus-visible{outline:3px solid #78aff6;outline-offset:3px}\nbutton svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}\n[hidden]{display:none!important}\nheader{border-bottom:1px solid var(--line)}\n.toolbar{height:53px;padding:0 2.3%;margin:auto;max-width:1880px;display:flex;align-items:center;gap:10px;font-size:14px}\n#routes{display:flex;gap:3px;align-items:center;height:100%}\n#routes button{background:transparent;border:0;color:#45617f;padding:4px 12px;height:34px;border-radius:6px}\n#routes button:hover{color:#134a9e;background:#f2f7ff}\n#routes button[aria-pressed=true]{color:#164fa8;background:#e8f1ff}\n.spacer{flex:1}\n#guideOpen{color:#184e97}\n#compactSelect,.only-mobile{display:none}\n#board{margin:auto;width:min(100%,max(1080px,calc((100vh - var(--space))*1504/864)),1880px);width:min(100%,max(1080px,calc((100dvh - var(--space))*1504/864)),1880px)}\n#system{display:block;width:100%;height:auto}\n#frame{overflow:auto;scrollbar-width:thin;scrollbar-color:#aac2dd #f4f8fd}\nbody.zoom #board{width:max(1550px,126vw)}\nbody.filtered{--space:123px}\n#caption{display:flex;max-width:1560px;width:95%;align-items:center;margin:10px auto 0;border:1px solid #c8dbf1;border-radius:7px;background:#f5f9ff;padding:9px 15px;gap:16px;font-size:14px;color:#2b4d6c}\n#caption strong{color:#144e9e;flex:none}\n#caption button{margin-left:auto;padding:4px 10px;font-size:13px}\n#system .item:focus{outline:0}\n#system .item:is(:hover,:focus-visible) .shape{stroke:#1b4c96;stroke-width:2.8}\n#system .item:is(:hover,:focus-visible) .link{stroke-width:3.6}\n#system .item:is(:hover,:focus-visible) .routeTag{fill:#e4efff}\n#system .item:focus-visible .hit{stroke:#1959b7;stroke-width:1}\n#system .dim{opacity:.28}\n#system .off{display:none}\n #system .item:focus-visible .shape{stroke:#0e3579}\n#message{font-size:13px;color:#536d89}\n@media(max-width:1320px){#message{display:none}}\n#system .dim:is(:hover,:focus-visible){opacity:1}\n#system .item{cursor:pointer}\n#system .line.active .link{stroke-width:2.8}\n#system .item:focus-visible .captionText,#system .item:hover .captionText{text-decoration:underline}\nbody:has(dialog[open]){overflow:hidden}\ndialog{padding:0;border:1px solid var(--line);border-radius:14px;color:var(--ink);box-shadow:0 12px 54px #0a294526;width:min(570px,93vw);max-height:88vh;max-height:88dvh;overscroll-behavior:contain}\ndialog.large{width:min(800px,94vw)}\ndialog::backdrop{background:#112c4b45}\n.dialogBar{background:#f3f7fd;padding:14px 23px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:center;justify-content:space-between}\n#kicker{color:#1c579f;font-weight:600;font-size:14px}\nh2{margin:4px 0 0;font-size:21px;line-height:1.4;letter-spacing:-.025em}\n#close{padding:7px;align-self:flex-start;background:white}\n#close svg{width:20px;height:20px}\n#detail{padding:9px 24px 21px;font-size:15.5px;line-height:1.7}\n#detail dl,#detail dd,#detail p{margin:0}\n#detail dl div{margin-top:13px;display:grid;grid-template-columns:70px 1fr;gap:12px}\n#detail dt{color:#234f89;font-weight:650}\n#detail dd{color:#2e4866}\n#detail p{padding:8px 0}\n#detail strong{color:#103e76}\n#detail .foot{color:#405e7c;font-size:14px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}\n.actions{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0 0}\n.actions button{color:#215598;font-size:14px;padding:5px 11px}\n#detail table{margin:6px 0;width:100%;border-spacing:0;font-size:14.5px;text-align:left;color:#344f6c}\n#detail th{font-weight:650;color:#1b416d;text-align:left}\n#detail th,#detail td{padding:9px;vertical-align:top;border-bottom:1px solid var(--line)}\n#detail tbody th{width:25%}\n#detail thead{background:#f3f7fd}\n#detail tr:last-child>*{border-bottom:0}\n#detail ol{margin:9px 0 0;padding-left:1.45em}\n#detail li{margin-bottom:9px}\n#detail li::marker{color:#1859ac;font-weight:700}\n#mobileFlow{display:none}\n@media(max-width:1100px){\n .toolbar{padding:0 12px;gap:7px}\n .toolbar button{padding-inline:9px}\n #routes button{padding-inline:8px}\n .optional{display:none}\n}\n@media(max-width:950px){\n .toolbar{height:51px;font-size:14px}\n #routes,#zoom,#print,.wideOnly{display:none}\n #compactSelect{display:block;max-width:44%;font-size:14px;background:white;padding:6px;border:1px solid #b1c9e8;border-radius:6px;color:#184f96;font-weight:650}\n .only-mobile{display:inline-flex}\n .toolbar button{height:34px}\n #caption{width:calc(100% - 24px);display:block;margin:10px 12px 0;padding:9px 13px;font-size:14px}\n #caption strong{display:block;margin-bottom:3px}\n #caption button{margin:8px 0 2px;display:block}\n #frame{display:none}\n #mobileFlow{display:block;padding:13px 14px 26px;max-width:640px;margin:auto}\n #mobileFlow h1{font-size:20px;margin:2px 0 0}\n #mobileFlow h3{font-size:17px;margin:18px 0 3px;color:#224d80}\n #mobileFlow p{color:var(--muted);font-size:14px;margin:1px 0 10px}\n #mobileFlow .mobileItem{display:flex;flex-flow:column;align-items:flex-start;gap:1px;width:100%;padding:8px 12px;white-space:normal;text-align:left;background:var(--pale);border-color:var(--stroke);font-size:15px}\n .mobileItem+.mobileItem{margin-top:9px}\n .mobileItem b{color:var(--ink)}\n .mobileItem i{display:inline-block;color:var(--tone);font-size:13px;font-style:normal;margin-right:9px;background:#fff;border-radius:4px;padding:0 5px}\n .mobileItem span{font-size:14px;font-weight:400;color:#425d78}\n .mobileEdge{display:flex;color:#416485;font-size:13px;border:none;background:white;padding:4px 10px 4px 19px;white-space:normal;text-align:left;min-height:31px}\n .mobileRule{white-space:normal;justify-content:start;text-align:left;width:100%;margin-top:8px;font-size:14px;color:#2b537a}\n body.allMap #mobileFlow{display:none}\n body.allMap #frame{display:block}\n body.allMap #board{width:1150px}\n #detail{font-size:15px;padding-inline:16px}\n #detail dl div{grid-template-columns:1fr;gap:2px}\n #detail :is(th,td){padding:7px 3px!important}\n #detail thead{display:none}\n #detail tbody th,#detail tbody td{display:block;width:auto}\n #detail tbody th{border:0;padding-bottom:0!important}\n #detail tbody td{padding-top:3px!important}\n .dialogBar{padding:13px 16px}\n h2{font-size:19px}\n}\n@media(max-width:360px){.toolbar{gap:5px;padding-inline:8px}.toolbar button{font-size:13px;padding-inline:6px}#compactSelect{max-width:39%}}\n@page{size:A4 landscape;margin:7mm}\n@media print{\n body{print-color-adjust:exact;-webkit-print-color-adjust:exact}\n header,#caption,dialog,#mobileFlow,#message{display:none!important}\n #frame{display:block!important;overflow:visible}\n #board{width:100%!important;max-width:100%;margin:auto}\n #system .item,#system .lane,#system .dim{opacity:1!important}\n #system .off{display:inline!important}\n #system .extra{display:none!important}\n #system #line-quiet,#system #line-given,#system #line-onlyReport{display:inline!important}\n #system .line .link{stroke-width:1.9!important}\n .captionText{text-decoration:none!important}\n}\n\n#detail .runtime{border-top:1px solid #dbe6f3;margin-top:14px;padding-top:10px;font-size:14px;color:#263f5a}\n#detail .runtime summary{cursor:pointer;color:#21589f;font-weight:600}\n#detail .runtime h3{font-size:14px;margin:14px 0 3px}\n#detail .runtime p{margin:3px 0 5px}\n#detail .runtime .actions{margin-top:6px}\n#detail .runtime .actions button{background:#f5f8fd;border-color:#e1eaf3}\n<\/style>\n<\/head>\n<body><noscript><style>header,#mobileFlow{display:none!important}#frame{display:block!important}@media screen{#board{min-width:1024px}}<\/style><\/noscript>\n<header>\n <div class=\"toolbar\">\n  <nav id=\"routes\" aria-label=\"选择要看的路径\"><\/nav>\n  <select id=\"compactSelect\" aria-label=\"选择要看的路径\"><\/select>\n  <div class=\"spacer\"><\/div><span id=\"message\">点节点看职责，点箭头看交接<\/span>\n  <button id=\"view\" class=\"only-mobile\">看全图<\/button>\n  <button id=\"guideOpen\">逻辑走查<\/button>\n  <button id=\"zoom\" aria-pressed=\"false\" title=\"放大节点\"><span>放大<\/span><\/button>\n  <button id=\"print\" title=\"打印完整架构图或另存为 PDF\">打印<span class=\"optional\"> / PDF<\/span><\/button>\n <\/div>\n<\/header>\n<main>\n <div id=\"caption\" role=\"status\" hidden><strong><\/strong><span><\/span><button>查看示例<\/button><\/div>\n <div id=\"frame\">\n  <div id=\"board\">\n   <svg xmlns=\"http://www.w3.org/2000/svg\" id=\"system\" viewBox=\"0 0 1504 864\" width=\"1504\" height=\"864\" role=\"group\" aria-labelledby=\"maptitle mapdesc\"><title id=\"maptitle\">RSI 研究蜂群 · 自主研究引擎架构图<\/title><desc id=\"mapdesc\">查明原因、比较方案和优化效果共用研究蜂群。报告交给发起方，业务发布另需人工批准。独立评估复核结果，研究方法在新课题上另行验证。<\/desc><style>text{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",\"Noto Sans CJK SC\",\"WenQuanYi Micro Hei\",\"WenQuanYi Zen Hei\",sans-serif} .item text{user-select:none} .link{stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none} .extra{display:none} .extra.shown{display:inline}<\/style><defs><marker id=\"arr-main\" viewBox=\"0 0 9 10\" refX=\"8.3\" refY=\"5\" orient=\"auto\" markerWidth=\"8.8\" markerHeight=\"9.8\" markerUnits=\"userSpaceOnUse\"><path d=\"M0 0 8.7 5 0 10Z\" fill=\"#3b5b7b\"/><\/marker><marker id=\"arr-extra\" viewBox=\"0 0 9 10\" refX=\"8.3\" refY=\"5\" orient=\"auto\" markerWidth=\"8.8\" markerHeight=\"9.8\" markerUnits=\"userSpaceOnUse\"><path d=\"M0 0 8.7 5 0 10Z\" fill=\"#7148b3\"/><\/marker><marker id=\"arr-retry\" viewBox=\"0 0 9 10\" refX=\"8.3\" refY=\"5\" orient=\"auto\" markerWidth=\"8.8\" markerHeight=\"9.8\" markerUnits=\"userSpaceOnUse\"><path d=\"M0 0 8.7 5 0 10Z\" fill=\"#b15227\"/><\/marker><marker id=\"arr-ok\" viewBox=\"0 0 9 10\" refX=\"8.3\" refY=\"5\" orient=\"auto\" markerWidth=\"8.8\" markerHeight=\"9.8\" markerUnits=\"userSpaceOnUse\"><path d=\"M0 0 8.7 5 0 10Z\" fill=\"#007963\"/><\/marker><marker id=\"arr-reuse\" viewBox=\"0 0 9 10\" refX=\"8.3\" refY=\"5\" orient=\"auto\" markerWidth=\"8.8\" markerHeight=\"9.8\" markerUnits=\"userSpaceOnUse\"><path d=\"M0 0 8.7 5 0 10Z\" fill=\"#08799a\"/><\/marker><\/defs><rect x=\"0\" y=\"0\" width=\"1504\" height=\"864\" rx=\"0\" fill=\"#fff\" stroke=\"none\"/><g id=\"rule-scope\" class=\"item rule \" data-id=\"scope\" data-kind=\"rule\" role=\"button\" tabindex=\"0\" aria-label=\"架构范围与当前进度\"><rect x=\"31\" y=\"12\" width=\"500\" height=\"43\" rx=\"0\" fill=\"transparent\" stroke=\"none\"/><g transform=\"translate(35 14) scale(1.04)\"><path d=\"M17 1 32 9.5v16L17 34 2 25.5v-16Z\" fill=\"#215ab5\"/><path d=\"M10 14 17 10 24 14v7l-7 4-7-4Zm0 0 7 4 7-4m-7 4v7\" stroke=\"white\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"17\" cy=\"10\" r=\"2.3\" fill=\"white\"/><circle cx=\"10\" cy=\"21\" r=\"2.3\" fill=\"white\"/><circle cx=\"24\" cy=\"21\" r=\"2.3\" fill=\"white\"/><\/g><text x=\"81\" y=\"39.16\" fill=\"#14345a\" font-size=\"24\" font-weight=\"750\" text-anchor=\"start\">RSI 研究蜂群<\/text><rect x=\"247\" y=\"19\" width=\"1.4\" height=\"25\" rx=\"0\" fill=\"#c3d4ea\" stroke=\"none\"/><text x=\"267\" y=\"38.46\" fill=\"#344f6e\" font-size=\"19\" font-weight=\"600\" text-anchor=\"start\">自主研究引擎<\/text><text x=\"403\" y=\"37.1\" fill=\"#607690\" font-size=\"15\" font-weight=\"400\" text-anchor=\"start\">目标架构<\/text><\/g><g id=\"legend\"><rect x=\"604\" y=\"24\" width=\"21\" height=\"16\" rx=\"5\" fill=\"#2257ad\" stroke=\"#2257ad\" stroke-width=\"1.45\"/><text x=\"635\" y=\"37.1\" fill=\"#214f91\" font-size=\"15\" font-weight=\"600\" text-anchor=\"start\">架构师与主管 Agent<\/text><rect x=\"801\" y=\"24\" width=\"21\" height=\"16\" rx=\"5\" fill=\"#ffffff\" stroke=\"#87a9ec\" stroke-width=\"1.45\"/><text x=\"832\" y=\"37.1\" fill=\"#1851a9\" font-size=\"15\" font-weight=\"600\" text-anchor=\"start\">研究与评审 Agent<\/text><rect x=\"980\" y=\"24\" width=\"21\" height=\"16\" rx=\"5\" fill=\"#f7f3ff\" stroke=\"#a58adf\" stroke-width=\"1.45\"/><text x=\"1011\" y=\"37.1\" fill=\"#6740ae\" font-size=\"15\" font-weight=\"600\" text-anchor=\"start\">优化研究员 Agent<\/text><rect x=\"1164\" y=\"24\" width=\"21\" height=\"16\" rx=\"2\" fill=\"#ebf9f5\" stroke=\"#58ac9d\" stroke-width=\"1.45\"/><text x=\"1195\" y=\"37.1\" fill=\"#006b60\" font-size=\"15\" font-weight=\"600\" text-anchor=\"start\">自动程序<\/text><path d=\"M1295 24h13l5 8-5 8h-13l-5-8Z\" stroke=\"#dc933c\" fill=\"#fff6e5\" stroke-width=\"1.3\"/><text x=\"1321\" y=\"37.1\" fill=\"#9a4e04\" font-size=\"15\" font-weight=\"600\" text-anchor=\"start\">人工<\/text><path d=\"M1387 26v12a11 3 0 0 0 22 0v-12Z\" fill=\"#eef4f9\" stroke=\"#91a8c3\" stroke-width=\"1.25\"/><ellipse cx=\"1398\" cy=\"26\" rx=\"11\" ry=\"3\" fill=\"#eef4f9\" stroke=\"#91a8c3\" stroke-width=\"1.25\"/><text x=\"1418\" y=\"37.1\" fill=\"#35567b\" font-size=\"15\" font-weight=\"600\" text-anchor=\"start\">记录<\/text><\/g><g id=\"phases\"><g id=\"lane-0\" class=\"lane\" data-phase=\"0\"><rect x=\"36\" y=\"68\" width=\"1428\" height=\"82\" rx=\"12\" fill=\"#f3f7fe\" stroke=\"#c3d7f5\" stroke-width=\"1\"/><g id=\"phase-0\" class=\"item phase \" data-id=\"0\" data-kind=\"phase\" role=\"button\" tabindex=\"0\" aria-label=\"任务与计划，约定交付物和运行方式\"><rect x=\"41\" y=\"71\" width=\"167\" height=\"76\" rx=\"0\" fill=\"transparent\" stroke=\"none\"/><rect x=\"52\" y=\"84\" width=\"30\" height=\"24\" rx=\"5\" fill=\"#2056a6\" stroke=\"none\"/><text x=\"67\" y=\"101.1\" fill=\"#fff\" font-size=\"15\" font-weight=\"700\" text-anchor=\"middle\">00<\/text><text x=\"90\" y=\"101.916\" fill=\"#2056a6\" font-size=\"17.4\" font-weight=\"700\" text-anchor=\"start\" class=\"captionText\">任务与计划<\/text><text x=\"52\" y=\"128.93\" fill=\"#425e7e\" font-size=\"14.5\" font-weight=\"400\" text-anchor=\"start\">约定交付物和运行方式<\/text><\/g><\/g><g id=\"lane-1\" class=\"lane\" data-phase=\"1\"><rect x=\"36\" y=\"166\" width=\"1428\" height=\"82\" rx=\"12\" fill=\"#f3f7fe\" stroke=\"#c3d7f5\" stroke-width=\"1\"/><g id=\"phase-1\" class=\"item phase \" data-id=\"1\" data-kind=\"phase\" role=\"button\" tabindex=\"0\" aria-label=\"课题确认与立项，核实证据和验证条件\"><rect x=\"41\" y=\"169\" width=\"167\" height=\"76\" rx=\"0\" fill=\"transparent\" stroke=\"none\"/><rect x=\"52\" y=\"182\" width=\"30\" height=\"24\" rx=\"5\" fill=\"#2056a6\" stroke=\"none\"/><text x=\"67\" y=\"199.1\" fill=\"#fff\" font-size=\"15\" font-weight=\"700\" text-anchor=\"middle\">01<\/text><text x=\"90\" y=\"199.61\" fill=\"#2056a6\" font-size=\"16.5\" font-weight=\"700\" text-anchor=\"start\" class=\"captionText\">课题确认与立项<\/text><text x=\"52\" y=\"226.93\" fill=\"#425e7e\" font-size=\"14.5\" font-weight=\"400\" text-anchor=\"start\">核实证据和验证条件<\/text><\/g><\/g><g id=\"lane-2\" class=\"lane\" data-phase=\"2\"><rect x=\"36\" y=\"262\" width=\"1428\" height=\"82\" rx=\"12\" fill=\"#fbf9ff\" stroke=\"#cec0ed\" stroke-width=\"1\" stroke-dasharray=\"5 5\"/><g id=\"phase-2\" class=\"item phase \" data-id=\"2\" data-kind=\"phase\" role=\"button\" tabindex=\"0\" aria-label=\"按需增设 Agent，研究中也可申请\"><rect x=\"41\" y=\"265\" width=\"167\" height=\"76\" rx=\"0\" fill=\"transparent\" stroke=\"none\"/><rect x=\"52\" y=\"278\" width=\"30\" height=\"24\" rx=\"5\" fill=\"#6943b2\" stroke=\"none\"/><text x=\"67\" y=\"296.8\" fill=\"#fff\" font-size=\"20\" font-weight=\"700\" text-anchor=\"middle\">+<\/text><text x=\"90\" y=\"295.916\" fill=\"#6943b2\" font-size=\"17.4\" font-weight=\"700\" text-anchor=\"start\" class=\"captionText\">按需增设 Agent<\/text><text x=\"52\" y=\"322.93\" fill=\"#425e7e\" font-size=\"14.5\" font-weight=\"400\" text-anchor=\"start\">研究中也可申请<\/text><\/g><\/g><g id=\"lane-3\" class=\"lane\" data-phase=\"3\"><rect x=\"36\" y=\"363\" width=\"1428\" height=\"82\" rx=\"12\" fill=\"#f7f5fe\" stroke=\"#d2c5f5\" stroke-width=\"1\"/><g id=\"phase-3\" class=\"item phase \" data-id=\"3\" data-kind=\"phase\" role=\"button\" tabindex=\"0\" aria-label=\"研究与提案，设计能回答问题的实验\"><rect x=\"41\" y=\"366\" width=\"167\" height=\"76\" rx=\"0\" fill=\"transparent\" stroke=\"none\"/><rect x=\"52\" y=\"379\" width=\"30\" height=\"24\" rx=\"5\" fill=\"#6041af\" stroke=\"none\"/><text x=\"67\" y=\"396.1\" fill=\"#fff\" font-size=\"15\" font-weight=\"700\" text-anchor=\"middle\">02<\/text><text x=\"90\" y=\"396.916\" fill=\"#6041af\" font-size=\"17.4\" font-weight=\"700\" text-anchor=\"start\" class=\"captionText\">研究与提案<\/text><text x=\"52\" y=\"423.93\" fill=\"#425e7e\" font-size=\"14.5\" font-weight=\"400\" text-anchor=\"start\">设计能回答问题的实验<\/text><\/g><\/g><g id=\"lane-4\" class=\"lane\" data-phase=\"4\"><rect x=\"36\" y=\"473\" width=\"1428\" height=\"82\" rx=\"12\" fill=\"#f3f7fe\" stroke=\"#c3d7f5\" stroke-width=\"1\"/><g id=\"phase-4\" class=\"item phase \" data-id=\"4\" data-kind=\"phase\" role=\"button\" tabindex=\"0\" aria-label=\"实验与复核，按任务目标判断结果\"><rect x=\"41\" y=\"476\" width=\"167\" height=\"76\" rx=\"0\" fill=\"transparent\" stroke=\"none\"/><rect x=\"52\" y=\"489\" width=\"30\" height=\"24\" rx=\"5\" fill=\"#2056a6\" stroke=\"none\"/><text x=\"67\" y=\"506.1\" fill=\"#fff\" font-size=\"15\" font-weight=\"700\" text-anchor=\"middle\">03<\/text><text x=\"90\" y=\"506.916\" fill=\"#2056a6\" font-size=\"17.4\" font-weight=\"700\" text-anchor=\"start\" class=\"captionText\">实验与复核<\/text><text x=\"52\" y=\"533.93\" fill=\"#425e7e\" font-size=\"14.5\" font-weight=\"400\" text-anchor=\"start\">按任务目标判断结果<\/text><\/g><\/g><g id=\"lane-5\" class=\"lane\" data-phase=\"5\"><rect x=\"36\" y=\"591\" width=\"1428\" height=\"82\" rx=\"12\" fill=\"#f0faf7\" stroke=\"#b1dfd3\" stroke-width=\"1\"/><g id=\"phase-5\" class=\"item phase \" data-id=\"5\" data-kind=\"phase\" role=\"button\" tabindex=\"0\" aria-label=\"独立验收与审批，涉及发布须人工批准\"><rect x=\"41\" y=\"594\" width=\"167\" height=\"76\" rx=\"0\" fill=\"transparent\" stroke=\"none\"/><rect x=\"52\" y=\"607\" width=\"30\" height=\"24\" rx=\"5\" fill=\"#087568\" stroke=\"none\"/><text x=\"67\" y=\"624.1\" fill=\"#fff\" font-size=\"15\" font-weight=\"700\" text-anchor=\"middle\">04<\/text><text x=\"90\" y=\"624.61\" fill=\"#087568\" font-size=\"16.5\" font-weight=\"700\" text-anchor=\"start\" class=\"captionText\">独立验收与审批<\/text><text x=\"52\" y=\"651.93\" fill=\"#425e7e\" font-size=\"14.5\" font-weight=\"400\" text-anchor=\"start\">涉及发布须人工批准<\/text><\/g><\/g><g id=\"lane-6\" class=\"lane\" data-phase=\"6\"><rect x=\"36\" y=\"707\" width=\"1428\" height=\"82\" rx=\"12\" fill=\"#f4f7fb\" stroke=\"#c9d6e6\" stroke-width=\"1\"/><g id=\"phase-6\" class=\"item phase \" data-id=\"6\" data-kind=\"phase\" role=\"button\" tabindex=\"0\" aria-label=\"研究方法改进，全程归档，按需验证\"><rect x=\"41\" y=\"710\" width=\"167\" height=\"76\" rx=\"0\" fill=\"transparent\" stroke=\"none\"/><rect x=\"52\" y=\"723\" width=\"30\" height=\"24\" rx=\"5\" fill=\"#405e84\" stroke=\"none\"/><text x=\"67\" y=\"740.1\" fill=\"#fff\" font-size=\"15\" font-weight=\"700\" text-anchor=\"middle\">05<\/text><text x=\"90\" y=\"740.916\" fill=\"#405e84\" font-size=\"17.4\" font-weight=\"700\" text-anchor=\"start\" class=\"captionText\">研究方法改进<\/text><text x=\"52\" y=\"767.93\" fill=\"#425e7e\" font-size=\"14.5\" font-weight=\"400\" text-anchor=\"start\">全程归档，按需验证<\/text><\/g><\/g><\/g><g id=\"connections\"><g id=\"line-request\" class=\"item line type-main\" data-id=\"request\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"接收研究任务到制定研究计划，研究目标与授权\"><path d=\"M506 109 H554\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M506 109 H554\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-proposal\" class=\"item line type-main\" data-id=\"proposal\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"制定研究计划到核对研究计划，研究计划与适配程序\"><path d=\"M817 109 H865\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M817 109 H865\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-approved\" class=\"item line type-main\" data-id=\"approved\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"核对研究计划到启用获批计划，通过审查的研究计划\"><path d=\"M1128 109 H1176\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M1128 109 H1176\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-start\" class=\"item line type-main\" data-id=\"start\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"启用获批计划到按计划准备研究材料，按获准方式启动\"><path d=\"M1308 140 V175\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M1308 140 V175\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-data\" class=\"item line type-main\" data-id=\"data\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"按计划准备研究材料到查找共性问题，本批业务记录\"><path d=\"M1177 207 H1129\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M1177 207 H1129\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-case\" class=\"item line type-main\" data-id=\"case\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"查找共性问题到核实课题依据，问题线索和成功对照\"><path d=\"M866 207 H818\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M866 207 H818\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-issue\" class=\"item line type-main\" data-id=\"issue\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"核实课题依据到立项组队，核实后的研究课题\"><path d=\"M555 207 H507\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M555 207 H507\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-direct\" class=\"item line type-main\" data-id=\"direct\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"立项组队到分别提案，研究任务书\"><path d=\"M315 238 V372\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M315 238 V372\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><g><rect x=\"265.05508041381836\" y=\"292\" width=\"99.88983917236328\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"315\" y=\"307.93\" fill=\"#3b5b7b\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">现有团队能做<\/text><\/g><\/g><g id=\"line-gap\" class=\"item line type-extra\" data-id=\"gap\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"立项组队到设计临时角色，缺少专项能力\"><path d=\"M435 238 V294 Q435 303 444 303 H554\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M435 238 V294 Q435 303 444 303 H554\" class=\"link\" stroke=\"#7148b3\" marker-end=\"url(#arr-extra)\"/><g><rect x=\"465.7775402069092\" y=\"292\" width=\"56.44491958618164\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"494\" y=\"307.93\" fill=\"#7148b3\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">缺专长<\/text><\/g><\/g><g id=\"line-role\" class=\"item line type-extra\" data-id=\"role\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"设计临时角色到核准增员，临时角色建议\"><path d=\"M817 303 H865\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M817 303 H865\" class=\"link\" stroke=\"#7148b3\" marker-end=\"url(#arr-extra)\"/><\/g><g id=\"line-permit\" class=\"item line type-extra\" data-id=\"permit\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"核准增员到创建临时 Agent，权限和资源上限\"><path d=\"M1128 303 H1176\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M1128 303 H1176\" class=\"link\" stroke=\"#7148b3\" marker-end=\"url(#arr-extra)\"/><\/g><g id=\"line-join\" class=\"item line type-extra\" data-id=\"join\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"创建临时 Agent到分别提案，回到原课题\"><path d=\"M1308 334 V342 Q1308 351 1299 351 H444 Q435 351 435 360 V372\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M1308 334 V342 Q1308 351 1299 351 H444 Q435 351 435 360 V372\" class=\"link\" stroke=\"#7148b3\" marker-end=\"url(#arr-extra)\"/><g><rect x=\"778.3693389892578\" y=\"340\" width=\"201.26132202148438\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"879\" y=\"355.93\" fill=\"#7148b3\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">回到原课题，不增加评审席位<\/text><\/g><\/g><g id=\"line-ideas\" class=\"item line type-main\" data-id=\"ideas\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"分别提案到交叉评审提案，独立提案\"><path d=\"M506 404 H554\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M506 404 H554\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-idea\" class=\"item line type-main\" data-id=\"idea\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"交叉评审提案到设计对照实验，通过互评的假设\"><path d=\"M817 404 H865\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M817 404 H865\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-protocol\" class=\"item line type-main\" data-id=\"protocol\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"设计对照实验到核对实验设计，实验设计\"><path d=\"M1128 404 H1176\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M1128 404 H1176\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-ready\" class=\"item line type-main\" data-id=\"ready\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"核对实验设计到实施与修订方案，通过审查的方案\"><path d=\"M1308 435 V482\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M1308 435 V482\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-change\" class=\"item line type-main\" data-id=\"change\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"实施与修订方案到同批任务对照实验，参加对照的方案\"><path d=\"M1177 514 H1129\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M1177 514 H1129\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-stats\" class=\"item line type-main\" data-id=\"stats\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"同批任务对照实验到复核实验结论，对照结果和异常\"><path d=\"M866 514 H818\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M866 514 H818\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-findings\" class=\"item line type-main\" data-id=\"findings\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"复核实验结论到确定送验内容，按任务目标复核的结论\"><path d=\"M555 514 H507\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M555 514 H507\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-disprove\" class=\"item line type-retry\" data-id=\"disprove\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"确定送验内容到分别提案，原问题仍需查因\"><path d=\"M375 483 V436\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M375 483 V436\" class=\"link\" stroke=\"#b15227\" marker-end=\"url(#arr-retry)\" stroke-dasharray=\"5 4\"/><g><rect x=\"414.05508041381836\" y=\"448\" width=\"99.88983917236328\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"464\" y=\"463.93\" fill=\"#b15227\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">原因仍未查明<\/text><\/g><\/g><g id=\"line-revise\" class=\"item line type-extra\" data-id=\"revise\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"确定送验内容到实施与修订方案，改法未达标\"><path d=\"M435 545 V558 Q435 567 444 567 H1299 Q1308 567 1308 558 V546\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M435 545 V558 Q435 567 444 567 H1299 Q1308 567 1308 558 V546\" class=\"link\" stroke=\"#7148b3\" marker-end=\"url(#arr-extra)\"/><g><rect x=\"825.68359375\" y=\"556\" width=\"302.6328125\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"977\" y=\"571.93\" fill=\"#7148b3\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">归因成立、改法未达标，交原优化研究员修订<\/text><\/g><\/g><g id=\"line-locked\" class=\"item line type-ok\" data-id=\"locked\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"确定送验内容到复核结论或版本，锁定结论或候选版本\"><path d=\"M315 545 V600\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M315 545 V600\" class=\"link\" stroke=\"#007963\" marker-end=\"url(#arr-ok)\"/><g><rect x=\"272.2958984375\" y=\"562\" width=\"85.408203125\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"315\" y=\"577.93\" fill=\"#007963\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">结论或版本<\/text><\/g><\/g><g id=\"line-report\" class=\"item line type-ok\" data-id=\"report\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"复核结论或版本到业务负责人审批，提交发布审批\"><path d=\"M506 632 H554\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M506 632 H554\" class=\"link\" stroke=\"#007963\" marker-end=\"url(#arr-ok)\"/><g><rect x=\"514.5183591842651\" y=\"605\" width=\"31.963281631469727\" height=\"22\" rx=\"4\" fill=\"transparent\" stroke=\"none\" class=\"routeTag\"/><text x=\"530.5\" y=\"620.93\" fill=\"#007963\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">通过<\/text><\/g><\/g><g id=\"line-release\" class=\"item line type-ok\" data-id=\"release\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"业务负责人审批到按批准范围交付，获准的版本与范围\"><path d=\"M817 632 H865\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M817 632 H865\" class=\"link\" stroke=\"#007963\" marker-end=\"url(#arr-ok)\"/><g><rect x=\"825.5183591842651\" y=\"605\" width=\"31.963281631469727\" height=\"22\" rx=\"4\" fill=\"transparent\" stroke=\"none\" class=\"routeTag\"/><text x=\"841.5\" y=\"620.93\" fill=\"#007963\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">批准<\/text><\/g><\/g><g id=\"line-close\" class=\"item line type-main\" data-id=\"close\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"按批准范围交付到本批结束后，交付状态和本批结果\"><path d=\"M1128 632 H1176\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M1128 632 H1176\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-again\" class=\"item line type-reuse\" data-id=\"again\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"本批结束后到按计划准备研究材料，持续目标接收下一批\"><path d=\"M1439 647 H1470 Q1479 647 1479 638 V231 Q1479 222 1470 222 H1440\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M1439 647 H1470 Q1479 647 1479 638 V231 Q1479 222 1470 222 H1440\" class=\"link\" stroke=\"#08799a\" marker-end=\"url(#arr-reuse)\"/><g><rect x=\"1468\" y=\"347.5\" width=\"22\" height=\"165\" rx=\"6\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"1479\" y=\"366.76\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">持<\/text><text x=\"1479\" y=\"383.76\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">续<\/text><text x=\"1479\" y=\"400.76\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">监<\/text><text x=\"1479\" y=\"417.76\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">测<\/text><text x=\"1479\" y=\"434.76\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">与<\/text><text x=\"1479\" y=\"451.76\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">审<\/text><text x=\"1479\" y=\"468.76\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">批<\/text><text x=\"1479\" y=\"485.76\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">并<\/text><text x=\"1479\" y=\"502.76\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">行<\/text><\/g><\/g><g id=\"line-opinions\" class=\"item line type-reuse\" data-id=\"opinions\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"业务负责人审批到归档研究记录，保留审批意见\"><path d=\"M686 663 V681 Q686 690 695 690 H1299 Q1308 690 1308 699 V716\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M686 663 V681 Q686 690 695 690 H1299 Q1308 690 1308 699 V716\" class=\"link\" stroke=\"#08799a\" marker-end=\"url(#arr-reuse)\"/><g><rect x=\"846.68359375\" y=\"679\" width=\"302.6328125\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"998\" y=\"694.93\" fill=\"#08799a\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">原文单独保管，研究组只收去除验收题的建议<\/text><\/g><\/g><g id=\"line-history\" class=\"item line type-main\" data-id=\"history\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"归档研究记录到提出研究方法改进，跨课题复盘\"><path d=\"M1177 748 H1129\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M1177 748 H1129\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-study\" class=\"item line type-main\" data-id=\"study\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"提出研究方法改进到独立验收研究方法，研究方法和适用条件\"><path d=\"M866 748 H818\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M866 748 H818\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-candidate\" class=\"item line type-main\" data-id=\"candidate\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"独立验收研究方法到决定是否采用，新旧方法的验证结果\"><path d=\"M555 748 H507\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M555 748 H507\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><\/g><g id=\"line-next\" class=\"item line type-reuse\" data-id=\"next\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"决定是否采用到立项组队，验证有效的研究方法\"><path d=\"M244 748 H229 Q220 748 220 739 V216 Q220 207 229 207 H243\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M244 748 H229 Q220 748 220 739 V216 Q220 207 229 207 H243\" class=\"link\" stroke=\"#08799a\" marker-end=\"url(#arr-reuse)\"/><g><rect x=\"209\" y=\"452\" width=\"22\" height=\"114\" rx=\"6\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"220\" y=\"471.26\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">后<\/text><text x=\"220\" y=\"488.26\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">续<\/text><text x=\"220\" y=\"505.26\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">课<\/text><text x=\"220\" y=\"522.26\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">题<\/text><text x=\"220\" y=\"539.26\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">复<\/text><text x=\"220\" y=\"556.26\" fill=\"#08799a\" font-size=\"14\" font-weight=\"600\" text-anchor=\"middle\">用<\/text><\/g><\/g><\/g><g id=\"responsibilities\"><g id=\"node-goal\" class=\"item node node-engine\" data-id=\"goal\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"引擎 接收研究任务，查明原因、比较方案或优化效果\"><rect x=\"244\" y=\"78\" width=\"262\" height=\"62\" rx=\"4\" fill=\"#ebf9f5\" stroke=\"#58ac9d\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"347.12088775634766\" y=\"103.052\" fill=\"#123d42\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">接收研究任务<\/text><rect x=\"296.12088775634766\" y=\"86\" width=\"42\" height=\"22\" rx=\"4\" fill=\"#cff0e7\" stroke=\"none\"/><text x=\"317.12088775634766\" y=\"101.828\" fill=\"#006b60\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">引擎<\/text><text x=\"375\" y=\"128.1\" fill=\"#2e5b60\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">查明原因、比较方案或优化效果<\/text><\/g><g id=\"node-plan\" class=\"item node node-lead\" data-id=\"plan\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"研究架构师 制定研究计划，查项目和数据源，约定交付物\"><rect x=\"555\" y=\"78\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#2257ad\" stroke=\"#2257ad\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"678.6208877563477\" y=\"103.052\" fill=\"#ffffff\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">制定研究计划<\/text><rect x=\"586.6208877563477\" y=\"86\" width=\"83\" height=\"22\" rx=\"4\" fill=\"#f8fbff\" stroke=\"none\"/><text x=\"628.1208877563477\" y=\"101.828\" fill=\"#1d4e9f\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">研究架构师<\/text><text x=\"686\" y=\"128.1\" fill=\"#f3f8ff\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">查项目和数据源，约定交付物<\/text><\/g><g id=\"node-checkPlan\" class=\"item node node-agent\" data-id=\"checkPlan\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"计划审查组 核对研究计划，核对改动范围、数据和验证方法\"><rect x=\"866\" y=\"78\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#ffffff\" stroke=\"#87a9ec\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"989.6208877563477\" y=\"103.052\" fill=\"#122f50\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">核对研究计划<\/text><rect x=\"897.6208877563477\" y=\"86\" width=\"83\" height=\"22\" rx=\"4\" fill=\"#e9f0ff\" stroke=\"none\"/><text x=\"939.1208877563477\" y=\"101.828\" fill=\"#1851a9\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">计划审查组<\/text><text x=\"997\" y=\"128.1\" fill=\"#3a5573\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">核对改动范围、数据和验证方法<\/text><\/g><g id=\"node-enable\" class=\"item node node-engine\" data-id=\"enable\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"引擎 启用获批计划，核验权限、预算和任务依赖\"><rect x=\"1177\" y=\"78\" width=\"262\" height=\"62\" rx=\"4\" fill=\"#ebf9f5\" stroke=\"#58ac9d\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"1280.1208877563477\" y=\"103.052\" fill=\"#123d42\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">启用获批计划<\/text><rect x=\"1229.1208877563477\" y=\"86\" width=\"42\" height=\"22\" rx=\"4\" fill=\"#cff0e7\" stroke=\"none\"/><text x=\"1250.1208877563477\" y=\"101.828\" fill=\"#006b60\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">引擎<\/text><text x=\"1308\" y=\"128.1\" fill=\"#2e5b60\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">核验权限、预算和任务依赖<\/text><\/g><g id=\"node-trigger\" class=\"item node node-engine\" data-id=\"trigger\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"引擎 按计划准备研究材料，单次读取指定批次，持续按约定取数\"><rect x=\"1177\" y=\"176\" width=\"262\" height=\"62\" rx=\"4\" fill=\"#ebf9f5\" stroke=\"#58ac9d\" stroke-width=\"1.25\" class=\"shape\"/><rect x=\"1190\" y=\"206.5\" width=\"236\" height=\"1\" rx=\"0\" fill=\"#bfded8\" stroke=\"none\"/><rect x=\"1196\" y=\"182\" width=\"45\" height=\"20\" rx=\"4\" fill=\"#e0eafa\" stroke=\"none\" class=\"m0\"/><text x=\"1218.5\" y=\"196.76\" fill=\"#214e93\" font-size=\"14\" font-weight=\"700\" text-anchor=\"middle\" class=\"m0\">单次<\/text><text x=\"1256\" y=\"197.644\" fill=\"#193e4a\" font-size=\"16.6\" font-weight=\"600\" text-anchor=\"start\" class=\"m0\">读取指定批次数据<\/text><rect x=\"1196\" y=\"212\" width=\"45\" height=\"20\" rx=\"4\" fill=\"#cfede6\" stroke=\"none\" class=\"m1\"/><text x=\"1218.5\" y=\"226.76\" fill=\"#006960\" font-size=\"14\" font-weight=\"700\" text-anchor=\"middle\" class=\"m1\">持续<\/text><text x=\"1256\" y=\"227.644\" fill=\"#193e4a\" font-size=\"16.6\" font-weight=\"600\" text-anchor=\"start\" class=\"m1\">定时或按事件取数<\/text><\/g><g id=\"node-detect\" class=\"item node node-agent\" data-id=\"detect\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"发现 Agent 查找共性问题，比对任务记录、评分与用户反馈\"><rect x=\"866\" y=\"176\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#ffffff\" stroke=\"#87a9ec\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"1011.1208877563477\" y=\"201.052\" fill=\"#122f50\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">查找共性问题<\/text><rect x=\"876.1208877563477\" y=\"184\" width=\"126\" height=\"22\" rx=\"4\" fill=\"#e9f0ff\" stroke=\"none\"/><text x=\"939.1208877563477\" y=\"199.828\" fill=\"#1851a9\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">发现 Agent<\/text><text x=\"997\" y=\"226.1\" fill=\"#3a5573\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">比对任务记录、评分与用户反馈<\/text><\/g><g id=\"node-checkIssue\" class=\"item node node-agent\" data-id=\"checkIssue\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"问题审查组 核实课题依据，核对样本、影响和验证条件\"><rect x=\"555\" y=\"176\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#ffffff\" stroke=\"#87a9ec\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"678.6208877563477\" y=\"201.052\" fill=\"#122f50\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">核实课题依据<\/text><rect x=\"586.6208877563477\" y=\"184\" width=\"83\" height=\"22\" rx=\"4\" fill=\"#e9f0ff\" stroke=\"none\"/><text x=\"628.1208877563477\" y=\"199.828\" fill=\"#1851a9\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">问题审查组<\/text><text x=\"686\" y=\"226.1\" fill=\"#3a5573\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">核对样本、影响和验证条件<\/text><\/g><g id=\"node-assign\" class=\"item node node-lead\" data-id=\"assign\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"主管 立项组队，定交付物、验收标准和预算\"><rect x=\"244\" y=\"176\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#2257ad\" stroke=\"#2257ad\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"364.91392517089844\" y=\"201.052\" fill=\"#ffffff\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">立项组队<\/text><rect x=\"313.91392517089844\" y=\"184\" width=\"42\" height=\"22\" rx=\"4\" fill=\"#f8fbff\" stroke=\"none\"/><text x=\"334.91392517089844\" y=\"199.828\" fill=\"#1d4e9f\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">主管<\/text><text x=\"375\" y=\"226.1\" fill=\"#f3f8ff\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">定交付物、验收标准和预算<\/text><\/g><g id=\"node-spec\" class=\"item node node-lead\" data-id=\"spec\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"研究架构师 设计临时角色，明确所缺专长、职责和交付物\"><rect x=\"555\" y=\"272\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#2257ad\" stroke=\"#2257ad\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"678.6208877563477\" y=\"297.052\" fill=\"#ffffff\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">设计临时角色<\/text><rect x=\"586.6208877563477\" y=\"280\" width=\"83\" height=\"22\" rx=\"4\" fill=\"#f8fbff\" stroke=\"none\"/><text x=\"628.1208877563477\" y=\"295.828\" fill=\"#1d4e9f\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">研究架构师<\/text><text x=\"686\" y=\"322.1\" fill=\"#f3f8ff\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">明确所缺专长、职责和交付物<\/text><\/g><g id=\"node-grant\" class=\"item node node-lead\" data-id=\"grant\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"主管 核准增员，核对必要性与剩余预算\"><rect x=\"866\" y=\"272\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#2257ad\" stroke=\"#2257ad\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"986.9139251708984\" y=\"297.052\" fill=\"#ffffff\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">核准增员<\/text><rect x=\"935.9139251708984\" y=\"280\" width=\"42\" height=\"22\" rx=\"4\" fill=\"#f8fbff\" stroke=\"none\"/><text x=\"956.9139251708984\" y=\"295.828\" fill=\"#1d4e9f\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">主管<\/text><text x=\"997\" y=\"322.1\" fill=\"#f3f8ff\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">核对必要性与剩余预算<\/text><\/g><g id=\"node-create\" class=\"item node node-engine\" data-id=\"create\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"引擎 创建临时 Agent，限定工具和数据权限，到期收回\"><rect x=\"1177\" y=\"272\" width=\"262\" height=\"62\" rx=\"4\" fill=\"#ebf9f5\" stroke=\"#58ac9d\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"1274.9706726074219\" y=\"296.814\" fill=\"#123d42\" font-size=\"17.1\" font-weight=\"700\" text-anchor=\"start\">创建临时 Agent<\/text><rect x=\"1223.9706726074219\" y=\"280\" width=\"42\" height=\"22\" rx=\"4\" fill=\"#cff0e7\" stroke=\"none\"/><text x=\"1244.9706726074219\" y=\"295.828\" fill=\"#006b60\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">引擎<\/text><text x=\"1308\" y=\"322.1\" fill=\"#2e5b60\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">限定工具和数据权限，到期收回<\/text><\/g><g id=\"node-research\" class=\"item node node-agent\" data-id=\"research\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"独立研究员 分别提案，至少三人各自提出假设和验证办法\"><rect x=\"244\" y=\"373\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#ffffff\" stroke=\"#87a9ec\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"385.41392517089844\" y=\"398.052\" fill=\"#122f50\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">分别提案<\/text><rect x=\"293.41392517089844\" y=\"381\" width=\"83\" height=\"22\" rx=\"4\" fill=\"#e9f0ff\" stroke=\"none\"/><text x=\"334.91392517089844\" y=\"396.828\" fill=\"#1851a9\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">独立研究员<\/text><text x=\"375\" y=\"423.1\" fill=\"#3a5573\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">至少三人各自提出假设和验证办法<\/text><\/g><g id=\"node-peer\" class=\"item node node-agent\" data-id=\"peer\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"互评组 交叉评审提案，查找反例，保留有证据的分歧\"><rect x=\"555\" y=\"373\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#ffffff\" stroke=\"#87a9ec\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"664.6208877563477\" y=\"398.052\" fill=\"#122f50\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">交叉评审提案<\/text><rect x=\"600.6208877563477\" y=\"381\" width=\"55\" height=\"22\" rx=\"4\" fill=\"#e9f0ff\" stroke=\"none\"/><text x=\"628.1208877563477\" y=\"396.828\" fill=\"#1851a9\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">互评组<\/text><text x=\"686\" y=\"423.1\" fill=\"#3a5573\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">查找反例，保留有证据的分歧<\/text><\/g><g id=\"node-design\" class=\"item node node-opt\" data-id=\"design\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"优化研究员 设计对照实验，与提案人约定对照条件和指标\"><rect x=\"866\" y=\"373\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#f7f3ff\" stroke=\"#a58adf\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"989.6208877563477\" y=\"398.052\" fill=\"#352560\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">设计对照实验<\/text><rect x=\"897.6208877563477\" y=\"381\" width=\"83\" height=\"22\" rx=\"4\" fill=\"#eae0fe\" stroke=\"none\"/><text x=\"939.1208877563477\" y=\"396.828\" fill=\"#6740ae\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">优化研究员<\/text><text x=\"997\" y=\"423.1\" fill=\"#554574\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">与提案人约定对照条件和指标<\/text><\/g><g id=\"node-checkDesign\" class=\"item node node-agent\" data-id=\"checkDesign\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"方案审查组 核对实验设计，对照能否回答立项时的问题\"><rect x=\"1177\" y=\"373\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#ffffff\" stroke=\"#87a9ec\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"1300.6208877563477\" y=\"398.052\" fill=\"#122f50\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">核对实验设计<\/text><rect x=\"1208.6208877563477\" y=\"381\" width=\"83\" height=\"22\" rx=\"4\" fill=\"#e9f0ff\" stroke=\"none\"/><text x=\"1250.1208877563477\" y=\"396.828\" fill=\"#1851a9\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">方案审查组<\/text><text x=\"1308\" y=\"423.1\" fill=\"#3a5573\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">对照能否回答立项时的问题<\/text><\/g><g id=\"node-implement\" class=\"item node node-opt\" data-id=\"implement\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"优化研究员 实施与修订方案，复用已有版本或按分支修改\"><rect x=\"1177\" y=\"483\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#f7f3ff\" stroke=\"#a58adf\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"1291.7243690490723\" y=\"508.052\" fill=\"#352560\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">实施与修订方案<\/text><rect x=\"1199.7243690490723\" y=\"491\" width=\"83\" height=\"22\" rx=\"4\" fill=\"#eae0fe\" stroke=\"none\"/><text x=\"1241.2243690490723\" y=\"506.828\" fill=\"#6740ae\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">优化研究员<\/text><text x=\"1308\" y=\"533.1\" fill=\"#554574\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">复用已有版本或按分支修改<\/text><\/g><g id=\"node-test\" class=\"item node node-engine\" data-id=\"test\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"平台 同批任务对照实验，固定其他条件，记录差异与代价\"><rect x=\"866\" y=\"483\" width=\"262\" height=\"62\" rx=\"4\" fill=\"#ebf9f5\" stroke=\"#58ac9d\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"951.3278503417969\" y=\"508.052\" fill=\"#123d42\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">同批任务对照实验<\/text><rect x=\"900.3278503417969\" y=\"491\" width=\"42\" height=\"22\" rx=\"4\" fill=\"#cff0e7\" stroke=\"none\"/><text x=\"921.3278503417969\" y=\"506.828\" fill=\"#006b60\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">平台<\/text><text x=\"997\" y=\"533.1\" fill=\"#2e5b60\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">固定其他条件，记录差异与代价<\/text><\/g><g id=\"node-checkResult\" class=\"item node node-agent\" data-id=\"checkResult\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"实验审查组 复核实验结论，按目标核实证据、效果和风险\"><rect x=\"555\" y=\"483\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#ffffff\" stroke=\"#87a9ec\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"678.6208877563477\" y=\"508.052\" fill=\"#122f50\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">复核实验结论<\/text><rect x=\"586.6208877563477\" y=\"491\" width=\"83\" height=\"22\" rx=\"4\" fill=\"#e9f0ff\" stroke=\"none\"/><text x=\"628.1208877563477\" y=\"506.828\" fill=\"#1851a9\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">实验审查组<\/text><text x=\"686\" y=\"533.1\" fill=\"#3a5573\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">按目标核实证据、效果和风险<\/text><\/g><g id=\"node-select\" class=\"item node node-lead\" data-id=\"select\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"主管 确定送验内容，锁定研究结论或合格候选\"><rect x=\"244\" y=\"483\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#2257ad\" stroke=\"#2257ad\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"347.12088775634766\" y=\"508.052\" fill=\"#ffffff\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">确定送验内容<\/text><rect x=\"296.12088775634766\" y=\"491\" width=\"42\" height=\"22\" rx=\"4\" fill=\"#f8fbff\" stroke=\"none\"/><text x=\"317.12088775634766\" y=\"506.828\" fill=\"#1d4e9f\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">主管<\/text><text x=\"375\" y=\"533.1\" fill=\"#f3f8ff\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">锁定研究结论或合格候选<\/text><\/g><g id=\"node-accept\" class=\"item node node-agent\" data-id=\"accept\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"独立验收组 复核结论或版本，用研究组未见的样本验证结果\"><rect x=\"244\" y=\"601\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#ffffff\" stroke=\"#87a9ec\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"358.72436904907227\" y=\"626.052\" fill=\"#122f50\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">复核结论或版本<\/text><rect x=\"266.72436904907227\" y=\"609\" width=\"83\" height=\"22\" rx=\"4\" fill=\"#e9f0ff\" stroke=\"none\"/><text x=\"308.22436904907227\" y=\"624.828\" fill=\"#1851a9\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">独立验收组<\/text><text x=\"375\" y=\"651.1\" fill=\"#3a5573\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">用研究组未见的样本验证结果<\/text><\/g><g id=\"node-approve\" class=\"item node node-person\" data-id=\"approve\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"人工 业务负责人审批，对照原问题、优化结论与风险\"><path d=\"M566 601h240l11 31-11 31h-240l-11-31Z\" stroke=\"#dc933c\" fill=\"#fff6e5\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"649.2243690490723\" y=\"626.052\" fill=\"#573810\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">业务负责人审批<\/text><rect x=\"598.2243690490723\" y=\"609\" width=\"42\" height=\"22\" rx=\"4\" fill=\"#fce4bd\" stroke=\"none\"/><text x=\"619.2243690490723\" y=\"624.828\" fill=\"#9a4e04\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">人工<\/text><text x=\"686\" y=\"651.1\" fill=\"#755027\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">对照原问题、优化结论与风险<\/text><\/g><g id=\"node-deliver\" class=\"item node node-engine\" data-id=\"deliver\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"引擎 按批准范围交付，复核基线和新证据，异常回退\"><rect x=\"866\" y=\"601\" width=\"262\" height=\"62\" rx=\"4\" fill=\"#ebf9f5\" stroke=\"#58ac9d\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"960.2243690490723\" y=\"626.052\" fill=\"#123d42\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">按批准范围交付<\/text><rect x=\"909.2243690490723\" y=\"609\" width=\"42\" height=\"22\" rx=\"4\" fill=\"#cff0e7\" stroke=\"none\"/><text x=\"930.2243690490723\" y=\"624.828\" fill=\"#006b60\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">引擎<\/text><text x=\"997\" y=\"651.1\" fill=\"#2e5b60\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">复核基线和新证据，异常回退<\/text><\/g><g id=\"node-finish\" class=\"item node node-engine\" data-id=\"finish\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"引擎 本批结束后，单次交付结束，持续目标等下一批\"><rect x=\"1177\" y=\"601\" width=\"262\" height=\"62\" rx=\"4\" fill=\"#ebf9f5\" stroke=\"#58ac9d\" stroke-width=\"1.25\" class=\"shape\"/><rect x=\"1190\" y=\"631.5\" width=\"236\" height=\"1\" rx=\"0\" fill=\"#bfded8\" stroke=\"none\"/><rect x=\"1196\" y=\"607\" width=\"45\" height=\"20\" rx=\"4\" fill=\"#e0eafa\" stroke=\"none\" class=\"m0\"/><text x=\"1218.5\" y=\"621.76\" fill=\"#214e93\" font-size=\"14\" font-weight=\"700\" text-anchor=\"middle\" class=\"m0\">单次<\/text><text x=\"1256\" y=\"622.644\" fill=\"#193e4a\" font-size=\"16.6\" font-weight=\"600\" text-anchor=\"start\" class=\"m0\">交付结果后结束<\/text><rect x=\"1196\" y=\"637\" width=\"45\" height=\"20\" rx=\"4\" fill=\"#cfede6\" stroke=\"none\" class=\"m1\"/><text x=\"1218.5\" y=\"651.76\" fill=\"#006960\" font-size=\"14\" font-weight=\"700\" text-anchor=\"middle\" class=\"m1\">持续<\/text><text x=\"1256\" y=\"652.644\" fill=\"#193e4a\" font-size=\"16.6\" font-weight=\"600\" text-anchor=\"start\" class=\"m1\">等待下一批数据<\/text><\/g><g id=\"node-memory\" class=\"item node node-data\" data-id=\"memory\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"档案 归档研究记录，关联原问题、改动和后续效果\"><path d=\"M1177 722a131 5 0 0 1 262 0v52a131 5 0 0 1-262 0Z\" stroke=\"#91a8c3\" fill=\"#eef4f9\" stroke-width=\"1.25\" class=\"shape\"/><path d=\"M1177 722a131 5 0 0 0 262 0\" stroke=\"#91a8c3\" fill=\"none\" stroke-width=\"1.05\"/><text x=\"1280.1208877563477\" y=\"745.052\" fill=\"#223f60\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">归档研究记录<\/text><rect x=\"1229.1208877563477\" y=\"728\" width=\"42\" height=\"22\" rx=\"4\" fill=\"#dce7f3\" stroke=\"none\"/><text x=\"1250.1208877563477\" y=\"743.828\" fill=\"#35567b\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">档案<\/text><text x=\"1308\" y=\"767.1\" fill=\"#435e7f\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">关联原问题、改动和后续效果<\/text><\/g><g id=\"node-strategy\" class=\"item node node-agent\" data-id=\"strategy\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"策略研究员 提出研究方法改进，找出反复返工的原因和改法\"><rect x=\"866\" y=\"717\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#ffffff\" stroke=\"#87a9ec\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"971.8278503417969\" y=\"742.052\" fill=\"#122f50\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">提出研究方法改进<\/text><rect x=\"879.8278503417969\" y=\"725\" width=\"83\" height=\"22\" rx=\"4\" fill=\"#e9f0ff\" stroke=\"none\"/><text x=\"921.3278503417969\" y=\"740.828\" fill=\"#1851a9\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">策略研究员<\/text><text x=\"997\" y=\"767.1\" fill=\"#3a5573\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">找出反复返工的原因和改法<\/text><\/g><g id=\"node-validate\" class=\"item node node-agent\" data-id=\"validate\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"策略评估组 独立验收研究方法，在同等预算下核对收益与代价\"><rect x=\"555\" y=\"717\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#ffffff\" stroke=\"#87a9ec\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"660.8278503417969\" y=\"742.052\" fill=\"#122f50\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">独立验收研究方法<\/text><rect x=\"568.8278503417969\" y=\"725\" width=\"83\" height=\"22\" rx=\"4\" fill=\"#e9f0ff\" stroke=\"none\"/><text x=\"610.3278503417969\" y=\"740.828\" fill=\"#1851a9\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">策略评估组<\/text><text x=\"686\" y=\"767.1\" fill=\"#3a5573\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">在同等预算下核对收益与代价<\/text><\/g><g id=\"node-adopt\" class=\"item node node-lead\" data-id=\"adopt\" data-kind=\"node\" role=\"button\" tabindex=\"0\" aria-label=\"主管 决定是否采用，只用于符合条件的后续课题\"><rect x=\"244\" y=\"717\" width=\"262\" height=\"62\" rx=\"10\" fill=\"#2257ad\" stroke=\"#2257ad\" stroke-width=\"1.25\" class=\"shape\"/><text x=\"347.12088775634766\" y=\"742.052\" fill=\"#ffffff\" font-size=\"17.8\" font-weight=\"700\" text-anchor=\"start\">决定是否采用<\/text><rect x=\"296.12088775634766\" y=\"725\" width=\"42\" height=\"22\" rx=\"4\" fill=\"#f8fbff\" stroke=\"none\"/><text x=\"317.12088775634766\" y=\"740.828\" fill=\"#1d4e9f\" font-size=\"14.2\" font-weight=\"700\" text-anchor=\"middle\">主管<\/text><text x=\"375\" y=\"767.1\" fill=\"#f3f8ff\" font-size=\"15\" font-weight=\"400\" text-anchor=\"middle\">只用于符合条件的后续课题<\/text><\/g><\/g><g id=\"exceptionalPaths\"><g id=\"line-given\" class=\"item line type-main extra shown\" data-id=\"given\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"按计划准备研究材料到核实课题依据，直接核实指定的课题\"><path d=\"M1211 176 V168 Q1211 159 1202 159 H695 Q686 159 686 168 V175\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M1211 176 V168 Q1211 159 1202 159 H695 Q686 159 686 168 V175\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><g><rect x=\"874.3326187133789\" y=\"148\" width=\"143.3347625732422\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"946\" y=\"163.93\" fill=\"#3b5b7b\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">指定课题，直接核实<\/text><\/g><\/g><g id=\"line-onlyReport\" class=\"item line type-main extra shown\" data-id=\"onlyReport\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"复核结论或版本到本批结束后，只交报告，不交付业务改动\"><path d=\"M484 601 V594 Q484 585 493 585 H1196 Q1205 585 1205 594 V600\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M484 601 V594 Q484 585 493 585 H1196 Q1205 585 1205 594 V600\" class=\"link\" stroke=\"#3b5b7b\" marker-end=\"url(#arr-main)\"/><g><rect x=\"515.6101608276367\" y=\"574\" width=\"186.77967834472656\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"609\" y=\"589.93\" fill=\"#3b5b7b\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">只交报告，验收通过后交付<\/text><\/g><\/g><g id=\"line-askRole\" class=\"item line type-extra extra\" data-id=\"askRole\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"分别提案到立项组队，研究中申请增员\"><path d=\"M315 373 V239\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M315 373 V239\" class=\"link\" stroke=\"#7148b3\" marker-end=\"url(#arr-extra)\"/><g><rect x=\"272.2958984375\" y=\"292\" width=\"85.408203125\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"315\" y=\"307.93\" fill=\"#7148b3\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">研究中申请<\/text><\/g><\/g><g id=\"line-replan\" class=\"item line type-retry extra\" data-id=\"replan\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"设计临时角色到制定研究计划，越出原计划时，先调整计划\"><path d=\"M756 272 V266 Q756 257 747 257 H540 Q531 257 531 248 V118 Q531 109 540 109 H554\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M756 272 V266 Q756 257 747 257 H540 Q531 257 531 248 V118 Q531 109 540 109 H554\" class=\"link\" stroke=\"#b15227\" marker-end=\"url(#arr-retry)\" stroke-dasharray=\"5 4\"/><g><rect x=\"549.3693389892578\" y=\"246\" width=\"201.26132202148438\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"650\" y=\"261.93\" fill=\"#b15227\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">超出原计划，先补授权并重审<\/text><\/g><\/g><g id=\"line-stop\" class=\"item line type-retry extra\" data-id=\"stop\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"确定送验内容到本批结束后，本轮停止，不交付候选\"><path d=\"M409 545 V580 Q409 589 418 589 H1184 Q1193 589 1193 598 V600\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M409 545 V580 Q409 589 418 589 H1184 Q1193 589 1193 598 V600\" class=\"link\" stroke=\"#b15227\" marker-end=\"url(#arr-retry)\" stroke-dasharray=\"5 4\"/><g><rect x=\"476.091796875\" y=\"578\" width=\"157.81640625\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"555\" y=\"593.93\" fill=\"#b15227\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">本轮停止，不提交审批<\/text><\/g><\/g><g id=\"line-blindfail\" class=\"item line type-retry extra\" data-id=\"blindfail\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"复核结论或版本到确定送验内容，未通过，反馈失败类型\"><path d=\"M384 601 V546\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M384 601 V546\" class=\"link\" stroke=\"#b15227\" marker-end=\"url(#arr-retry)\" stroke-dasharray=\"5 4\"/><g><rect x=\"279.5367183685303\" y=\"562\" width=\"70.92656326293945\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"315\" y=\"577.93\" fill=\"#b15227\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">只报主管<\/text><\/g><\/g><g id=\"line-backReason\" class=\"item line type-retry extra\" data-id=\"backReason\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"业务负责人审批到分别提案，归因有误，回到提案\"><path d=\"M598 601 V577 Q598 568 589 568 H239 Q230 568 230 559 V413 Q230 404 239 404 H243\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M598 601 V577 Q598 568 589 568 H239 Q230 568 230 559 V413 Q230 404 239 404 H243\" class=\"link\" stroke=\"#b15227\" marker-end=\"url(#arr-retry)\" stroke-dasharray=\"5 4\"/><g><rect x=\"344.3326187133789\" y=\"557\" width=\"143.3347625732422\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"416\" y=\"572.93\" fill=\"#b15227\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">归因有误，重新提案<\/text><\/g><\/g><g id=\"line-backChange\" class=\"item line type-retry extra\" data-id=\"backChange\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"业务负责人审批到实施与修订方案，改法不当，原负责人修改\"><path d=\"M778 601 V577 Q778 568 787 568 H1299 Q1308 568 1308 559 V546\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M778 601 V577 Q778 568 787 568 H1299 Q1308 568 1308 559 V546\" class=\"link\" stroke=\"#b15227\" marker-end=\"url(#arr-retry)\" stroke-dasharray=\"5 4\"/><g><rect x=\"927.6468734741211\" y=\"557\" width=\"244.7062530517578\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"1050\" y=\"572.93\" fill=\"#b15227\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">改法不当，原优化研究员修订后复测<\/text><\/g><\/g><g id=\"line-backTest\" class=\"item line type-retry extra\" data-id=\"backTest\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"业务负责人审批到复核结论或版本，验收漏测，保留锁定版补测\"><path d=\"M555 632 H507\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M555 632 H507\" class=\"link\" stroke=\"#b15227\" marker-end=\"url(#arr-retry)\" stroke-dasharray=\"5 4\"/><g><rect x=\"514.5183591842651\" y=\"605\" width=\"31.963281631469727\" height=\"22\" rx=\"4\" fill=\"transparent\" stroke=\"none\" class=\"routeTag\"/><text x=\"530.5\" y=\"620.93\" fill=\"#b15227\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">漏测<\/text><\/g><\/g><g id=\"line-quiet\" class=\"item line type-reuse extra shown\" data-id=\"quiet\" data-kind=\"line\" role=\"button\" tabindex=\"0\" aria-label=\"核实课题依据到本批结束后，主动排查未发现共性问题\"><path d=\"M764 238 V248 Q764 257 773 257 H1449 Q1458 257 1458 266 V564 Q1458 573 1449 573 H1416 Q1407 573 1407 582 V600\" class=\"hit\" stroke=\"transparent\" fill=\"none\" stroke-width=\"16\"/><path d=\"M764 238 V248 Q764 257 773 257 H1449 Q1458 257 1458 266 V564 Q1458 573 1449 573 H1416 Q1407 573 1407 582 V600\" class=\"link\" stroke=\"#08799a\" marker-end=\"url(#arr-reuse)\"/><g><rect x=\"1006.6101608276367\" y=\"246\" width=\"186.77967834472656\" height=\"22\" rx=\"4\" fill=\"#fff\" stroke=\"none\" class=\"routeTag\"/><text x=\"1100\" y=\"261.93\" fill=\"#08799a\" font-size=\"14.5\" font-weight=\"600\" text-anchor=\"middle\">主动排查无异常，本批结束<\/text><\/g><\/g><\/g><g id=\"notes\"><g id=\"rule-return\" class=\"item rule \" data-id=\"return\" data-kind=\"rule\" role=\"button\" tabindex=\"0\" aria-label=\"人工退回，归因有误 → 研究员重查　　改法不当 → 原优化研究员修订　　漏测 → 验收组补测\"><rect x=\"37\" y=\"798\" width=\"840\" height=\"28\" rx=\"0\" fill=\"transparent\" stroke=\"none\"/><text x=\"40\" y=\"815.338\" fill=\"#a54a21\" font-size=\"15.7\" font-weight=\"700\" text-anchor=\"start\" class=\"captionText\">人工退回<\/text><text x=\"129\" y=\"815.202\" fill=\"#364f69\" font-size=\"15.3\" font-weight=\"450\" text-anchor=\"start\">归因有误 → 研究员重查　　改法不当 → 原优化研究员修订　　漏测 → 验收组补测<\/text><\/g><g id=\"rule-train\" class=\"item rule \" data-id=\"train\" data-kind=\"rule\" role=\"button\" tabindex=\"0\" aria-label=\"模型训练，对照实验证实其他可行方案均未达标，研究与评审各方全票认定必须训练。\"><rect x=\"37\" y=\"828\" width=\"840\" height=\"28\" rx=\"0\" fill=\"transparent\" stroke=\"none\"/><text x=\"40\" y=\"845.338\" fill=\"#57419b\" font-size=\"15.7\" font-weight=\"700\" text-anchor=\"start\" class=\"captionText\">模型训练<\/text><text x=\"129\" y=\"845.202\" fill=\"#364f69\" font-size=\"15.3\" font-weight=\"450\" text-anchor=\"start\">对照实验证实其他可行方案均未达标，研究与评审各方全票认定必须训练。<\/text><\/g><rect x=\"913\" y=\"801\" width=\"1\" height=\"50\" rx=\"0\" fill=\"#d3dfea\" stroke=\"none\"/><g id=\"rule-vote\" class=\"item rule \" data-id=\"vote\" data-kind=\"rule\" role=\"button\" tabindex=\"0\" aria-label=\"查看评审规则和回避要求\"><rect x=\"928\" y=\"797\" width=\"545\" height=\"30\" rx=\"0\" fill=\"transparent\" stroke=\"none\"/><text x=\"942\" y=\"815.1\" fill=\"#344f6d\" font-size=\"15\" font-weight=\"500\" text-anchor=\"start\" class=\"captionText\">互评、审查和验收各组至少三人，独立投票，常规表决须过半。<\/text><\/g><path d=\"M942 840 h26\" stroke=\"#3b5b7b\" stroke-width=\"2.1\" stroke-dasharray=\"none\" marker-end=\"url(#arr-main)\"/><text x=\"975\" y=\"844.93\" fill=\"#3b5573\" font-size=\"14.5\" font-weight=\"450\" text-anchor=\"start\">任务与结果<\/text><path d=\"M1067 840 h26\" stroke=\"#7148b3\" stroke-width=\"2.1\" stroke-dasharray=\"none\" marker-end=\"url(#arr-extra)\"/><text x=\"1100\" y=\"844.93\" fill=\"#3b5573\" font-size=\"14.5\" font-weight=\"450\" text-anchor=\"start\">增员或修订<\/text><path d=\"M1192 840 h26\" stroke=\"#007963\" stroke-width=\"2.1\" stroke-dasharray=\"none\" marker-end=\"url(#arr-ok)\"/><text x=\"1225\" y=\"844.93\" fill=\"#3b5573\" font-size=\"14.5\" font-weight=\"450\" text-anchor=\"start\">通过<\/text><path d=\"M1272 840 h26\" stroke=\"#b15227\" stroke-width=\"2.1\" stroke-dasharray=\"4 3\" marker-end=\"url(#arr-retry)\"/><text x=\"1305\" y=\"844.93\" fill=\"#3b5573\" font-size=\"14.5\" font-weight=\"450\" text-anchor=\"start\">退回<\/text><path d=\"M1352 840 h26\" stroke=\"#08799a\" stroke-width=\"2.1\" stroke-dasharray=\"none\" marker-end=\"url(#arr-reuse)\"/><text x=\"1385\" y=\"844.93\" fill=\"#3b5573\" font-size=\"14.5\" font-weight=\"450\" text-anchor=\"start\">反馈与复用<\/text><\/g><\/svg>\n  <\/div>\n <\/div>\n <div id=\"mobileFlow\"><\/div>\n<\/main>\n<dialog id=\"info\" aria-labelledby=\"dialogTitle\">\n <div class=\"dialogBar\">\n  <div><div id=\"kicker\"><\/div><h2 id=\"dialogTitle\"><\/h2><\/div>\n  <button id=\"close\" aria-label=\"关闭详情\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"m5 5 14 14M19 5 5 19\"/><\/svg><\/button>\n <\/div>\n <div id=\"detail\"><\/div>\n<\/dialog>\n<script>\n\"use strict\";\nconst $=s=>document.querySelector(s);\nconst map=$('#system'),infoBox=$('#info'),detail=$('#detail');\nconst tones={\n lead:['#1d55a8','#eaf2ff','#8caede'],agent:['#2455a5','#f9fbff','#afc6ed'],\n opt:['#6541b5','#f6f2ff','#b59ae8'],engine:['#006e67','#f0faf8','#8fc8bf'],\n person:['#9d5107','#fff7e9','#e6b87b'],data:['#3e6085','#f3f7fb','#abc2dc']\n};\nconst phases=[\n ['00','任务与计划','约定交付物和运行方式',109,'#2056a6','#f3f7fe','#c3d7f5'],\n ['01','课题确认与立项','核实证据和验证条件',207,'#2056a6','#f3f7fe','#c3d7f5'],\n ['+','按需增设 Agent','研究中也可申请',303,'#6943b2','#fbf9ff','#cec0ed'],\n ['02','研究与提案','设计能回答问题的实验',404,'#6041af','#f7f5fe','#d2c5f5'],\n ['03','实验与复核','按任务目标判断结果',514,'#2056a6','#f3f7fe','#c3d7f5'],\n ['04','独立验收与审批','涉及发布须人工批准',632,'#087568','#f0faf7','#b1dfd3'],\n ['05','研究方法改进','全程归档，按需验证',748,'#405e84','#f4f7fb','#c9d6e6']\n];\n\n// 每行依次为节点、阶段、列、类型、身份、标题、图注、负责人、输入、判断和交付。\nconst nodes=`\ngoal|0|0|engine|引擎|接收研究任务|查明原因、比较方案或优化效果|用户、监测任务或父任务|需要回答的问题、允许使用的资源和权限。|用户直接指定课题或描述目标。持续监测可以发现新问题，父任务也可委托能单独验收的子问题。项目提供获准的数据源，无需先上传文件。|向研究架构师说明预期交付物。研究报告不授予发布权限。需要改动线上系统时，再由人工审批。\nplan|0|1|lead|研究架构师|制定研究计划|查项目和数据源，约定交付物|研究架构师 Agent|任务目标、可访问的项目、数据和资源。|按目标约定交付物。查因要能区分几种解释，比较要保证条件一致，优化要预先确定收益门槛和风险上限。查项目、数据源与评估流程，设计分支、角色与运行方式。|确认关键未知项，交计划审查组核对计划。缺失的接口可由编程 Agent 在隔离环境中补齐并验证。\ncheckPlan|0|2|agent|计划审查组|核对研究计划|核对改动范围、数据和验证方法|计划审查组|计划、接口、允许改动的对象与预算。|核对目标能否被观察，基线能否复现，开发数据和验收题是否隔离。|通过后交引擎，缺证据退研究架构师。扩大访问、增加预算或启用长期监测需取得相应授权。\nenable|0|3|engine|引擎|启用获批计划|核验权限、预算和任务依赖|研究引擎|通过审查的计划、实际授权和运行环境。|核验授权、模型、工具、预算、停止条件和数据隔离。委托前先查重，再检查父任务与其他分支的依赖。若双方互等，回原课题联合实验。|子任务复用 00–04，共享父任务的预算上限，不能读取上级的验收材料。数据源、基线或判据发生实质变化时暂停相关分支，交研究架构师修订计划并重审。\ntrigger|1|3|engine|引擎|按计划准备研究材料|单次读取指定批次，持续按约定取数|研究引擎|获批计划和可访问的数据源。|用户说“今天”时，按发起时的业务日期取数。采集或评分未完成就等原批次。持续任务按周期或数据到达事件启动检查，合并同一批的重复通知。|指定课题直接交问题审查组。开放目标由发现 Agent查找线索。新证据补到原课题。若可能改变验收结论，暂停受影响版本的审批和交付，其他监测继续。\ndetect|1|2|agent|发现 Agent|查找共性问题|比对任务记录、评分与用户反馈|发现 Agent|业务记录、执行轨迹、评分和用户反馈。|按用户目标、触发条件和错误表现归类。同一任务的追问只计一次，也抽查评为成功的记录。|提交问题线索、复现条件与成功对照。低分样本可用于查因，单凭低分样本不能推算整体错误率。\ncheckIssue|1|1|agent|问题审查组|核实课题依据|核对样本、影响和验证条件|问题审查组|用户指定的问题及相关材料，或发现 Agent 归纳的同类成功与失败记录。|指定课题先查目标是否清楚、证据是否足够、实验能否回答问题。对主动发现的异常，再对照成功样本核实频率、影响和复现条件，排除故障与误判。|证据足够时交主管，缺记录先补查。只有主动排查未发现共性问题时才结束本批检查。单次高风险事件交业务方及时处置。\nassign|1|0|lead|主管|立项组队|定交付物、验收标准和预算|研究主管 Agent|经过核实的问题、资源和已验证的方法。|确定课题要回答的问题、对照基线、可改范围、验收条件、资源和停止条件。组建课题研究组，预先确定独立评审成员。|同一问题的不同解法留在原课题。缺专长申请增员。需要独立研究和验收的子问题交引擎核查依赖，只有等结果的分支暂停。\nspec|2|1|lead|研究架构师|设计临时角色|明确所缺专长、职责和交付物|研究架构师 Agent|主管核实后的能力缺口和现有可用角色。|先找能复用的角色。确实需要新增时，列明要查什么、可用模型与工具、数据范围、费用上限和退出条件。|把角色建议交主管。缺证据时先补齐数据。新增接口或超出权限的工作回到计划审查。\ngrant|2|2|lead|主管|核准增员|核对必要性与剩余预算|研究主管 Agent|角色建议、原有分工与剩余预算。|确认现有团队无法承担该任务，费用在原计划内，职责与审查、验收不冲突。|批准后交引擎。若重复或预算不够，复用原团队或暂停分支。主管无权借增员扩大授权、改变计票结果。\ncreate|2|3|engine|引擎|创建临时 Agent|限定工具和数据权限，到期收回|研究引擎|核准的任务、授权范围及资源上限。|用独立上下文创建角色，按需要开放已有工具和数据。花费计入原课题，不能自行再扩大访问范围。|将证据或改动交回原课题，任务结束后收回权限。临时角色不自动获得评审席位。若希望长期复用，在 05 阶段另行验证。\nresearch|3|0|agent|独立研究员|分别提案|至少三人各自提出假设和验证办法|课题研究组 · 独立研究员|研究任务书、开发样本、任务执行记录。|至少三人独立提交。查因时列出相互竞争的解释，比较时提出公平的对照条件，优化时说明改动可能带来的收益和风险。先独立交稿，再交换反例。|结论须可检验。预测错误时保留反证。子任务推翻原假设或改变对照设计，回到本阶段重新审查。\npeer|3|1|agent|互评组|交叉评审提案|查找反例，保留有证据的分歧|交叉互评组|已经独立提交的提案与证据。|每项提案由至少三名没有利益冲突的成员分别评议。若仅有三名研究员，作者回避后只剩两人，必须补一名合格成员再投票。|合并重复解释，保留可验证的不同假设。主管为每个继续研究的方案指定一名优化研究员。\ndesign|3|2|opt|优化研究员|设计对照实验|与提案人约定对照条件和指标|课题研究组 · 优化研究员|已通过互评的假设、反例和目标。|先约定实验要区分的解释或要比较的指标。只做比较时复用已有方案。需要优化时再选择提示词、知识检索、工具、标注、评分标准或模型等改动。|提交实验设计。同一名优化研究员负责实施与后续修订。若要改评分规则，单独验证，在后续获批轮次启用。\ncheckDesign|3|3|agent|方案审查组|核对实验设计|对照能否回答立项时的问题|方案审查组|假设、反例、改动范围与实验设计。|查因时核对能否区分不同解释，比较时核对条件是否公平，优化时核对收益和风险能否测量。不得为候选修改本轮判据。|通过后才允许实施。证据缺失退给提案人补证，设计问题退优化研究员。涉及训练还需要单独的全票决议。\nimplement|4|3|opt|优化研究员|实施与修订方案|复用已有版本或按分支修改|课题研究组 · 优化研究员|已审设计、基线和之前的失败记录。|若只比较已有方案，复用已有实现。需要改动时，在隔离分支修改提示词、知识检索或工具等，按反馈继续修订。同一假设下先测各单项，必要时把组合方案作为独立候选重测。|提交版本差异。改变假设或对照设计须先重审。更新模型权重必须满足专门的训练条件。\ntest|4|2|engine|平台|同批任务对照实验|固定其他条件，记录差异与代价|实验平台|基线、候选版本及固定的开发集与回归集。|同一批任务运行各方案，除被测项外固定其他条件。按目标统计结果。回复优化记录改对、改错、严重退化、时延、成本和未判定数量。|逐个保留结果和异常。运行故障修复后重测，对照失效则先重审设计。验收题不得用于调参。\ncheckResult|4|1|agent|实验审查组|复核实验结论|按目标核实证据、效果和风险|实验审查组|先前预测、实验结果、成本与风险。|查因看证据能否支持解释。比较看对照是否公平、结论是否可信。优化分别表决归因是否成立、效果是否达标。对照无效则回 02 重审。|把结论、证据和少数意见交主管。严重退化的版本不得作为发布候选，该发现仍可作为比较结论送验。\nselect|4|0|lead|主管|确定送验内容|锁定研究结论或合格候选|研究主管 Agent|独立复核结果、各分支的收益风险和剩余预算。|查因未解回 02。比较结果与预测相反也能送验。优化要归因和效果分别过半、指标达标且无严重退化。改法欠佳交原优化研究员，效果相近时优先选成本低、易回退的方案。|按立项目标锁定结论或版本。若预算耗尽或无可行方案，记录停止原因。不得改票或放宽标准。\naccept|5|0|agent|独立验收组|复核结论或版本|用研究组未见的样本验证结果|独立验收组|待验证结论或锁定候选、对照基线、验收标准和未公开任务。|至少三名未参与研究、实施和前序评审的成员盲评。研究报告验证结论能否复现，业务候选另查净改善、严重风险、时延和成本。未通过只向主管反馈失败类别和汇总结果，复验换新题。|达标并过半通过且重大异议已核实后，只要求报告的任务交付结论。涉及业务改动时，把原问题、改动、收益、风险和回退方案送交人工。验收题泄漏即停止本次验收。\napprove|5|1|person|人工|业务负责人审批|对照原问题、优化结论与风险|业务负责人|原始问题、锁定版本、验收证据与异议。|对照最初问题和优化结论，决定批准、退回或暂缓。批准限指定版本和范围。若关键新证据可能改变结论，先暂停审批和交付，由至少三名未参与原裁决的成员复议。|原话单独保管，去掉验收题、答案和可还原原题的细节后再转达。归因错误退研究员，方案缺陷退原优化研究员，漏测交独立验收组。改过的候选重新实验、验收和审批。\ndeliver|5|2|engine|引擎|按批准范围交付|复核基线和新证据，异常回退|研究引擎 · 交付与发布接口|业务方批准的版本、范围和回退条件。|核对版本、基线、批准范围及有无待复议的新证据。复议未结不得交付。原结论有效且条件未变才恢复原流程。收益或风险判断改变则原审批失效，须重新验收和审批。|基线或候选变化先重做实验。扩大范围重新审批。仅授权离线交付时生成交付包。获准上线时分批发布，对照同期旧版，风险超限暂停或回退。无线上数据时收益未知。\nfinish|5|3|engine|引擎|本批结束后|单次交付结束，持续目标等下一批|研究引擎|本批结论、原运行方式、授权期限和剩余预算。|单次任务交报告后结束。持续目标保留计划、分工、研究记录和取数进度，按约定等新数据，无需一直运行所有 Agent。没有立项或无合格候选时，同样要说明原因。|单次任务不会自动变成长期订阅。停用、授权到期或预算耗尽时停止启动新研究，保存已完成的记录。\nmemory|6|3|data|档案|归档研究记录|关联原问题、改动和后续效果|研究档案|00–04 全程的实验、失败、停止原因、审批和实际反馈。|审批原话与版本、决定、后续结果关联，保存于受限档案。研究组只收到去除验收题、答案和可还原细节的建议。研究记忆只保留可共享证据、问题类别、处理过程和复验效果。|用于跨课题复盘。验收题和改写不得流入研究记忆。确认泄漏时立即停验，排查影响并换题。记录本身不会启动新的研究。\nstrategy|6|2|agent|策略研究员|提出研究方法改进|找出反复返工的原因和改法|策略研究员 Agent|跨课题的实验、失败记录、可共享的审批建议与处理结果。|例如，计划里已约定基线，部分实验分支仍加载了旧版。提出在 03 启动实验前逐一核对实际加载的版本，观察能否减少重跑。|经授权后在隔离环境复用 00–04，比较新旧方法。由独立策略评估组承担本次方法研究的独立验收。\nvalidate|6|1|agent|策略评估组|独立验收研究方法|在同等预算下核对收益与代价|独立策略评估组|候选研究方法、新课题与获准的对照预算。|研究组在新课题上比较新旧方法。独立策略评估组独立复核净改善、严重退化、未完成率和总成本。检查重跑节约的费用能否抵消新增检查成本。|证据稳定、风险达标且过半通过，才交主管采纳。未验证的建议不能直接成为全局规则。\nadopt|6|0|lead|主管|决定是否采用|只用于符合条件的后续课题|研究主管 Agent|独立验证结论、适用范围和回退条件。|在可用范围内调整选题、角色分工或实验顺序。若效果下降则回退，涉及项目计划实质变化时交研究架构师重审。|不改变正在进行的审批，不能自动把单次任务改为持续任务、扩大授权或绕过训练和发布条件。\n`.trim().split('\\n').map(line=>{const n=line.split('|');n[1]=+n[1];n[2]=+n[2];return n});\nconst byId=Object.fromEntries(nodes.map(n=>[n[0],n]));\nconst ns='http://www.w3.org/2000/svg';\nconst color={main:'#3b5b7b',extra:'#7148b3',retry:'#b15227',ok:'#007963',reuse:'#08799a'};\nconst cx=[375,686,997,1308],w=262,h=62;\nconst dimensions=id=>{const n=byId[id];return [cx[n[2]],phases[n[1]][3]]};\nconst edges=[];\nfunction link(id,from,to,what,how,type='main',path='',label='',lx=0,ly=0,vertical=false,only=''){\n const [a,b]=dimensions(from),[c,d]=dimensions(to);\n if(!path){\n  if(b===d){const s=Math.sign(c-a);path='M'+(a+s*w/2)+' '+b+' H'+(c-s*(w/2+1))}\n  else if(a===c){const s=Math.sign(d-b);path='M'+a+' '+(b+s*h/2)+' V'+(d-s*(h/2+1))}\n  else throw new Error('缺少连线 '+id);\n }\n edges.push({id,from,to,what,how,type,path,label,lx,ly,vertical,only});\n}\n\nlink('request','goal','plan','研究目标与授权','发起方说明要查因、比较还是优化，交付什么以及允许使用的资料、时间和预算。子任务沿用父任务限定的授权。');\nlink('proposal','plan','checkPlan','研究计划与适配程序','列出数据来源、运行方式、改动范围、验证方法、角色与模型、费用上限和退出条件。');\nlink('approved','checkPlan','enable','通过审查的研究计划','计划审查组通过后，引擎核验实际权限与预算。审查通过不能替用户授予新权限。');\nlink('start','enable','trigger','按获准方式启动','单次任务只处理指定范围。持续目标按周期或上游事件反复触发，监测与已有课题的审批并行。');\nlink('data','trigger','detect','本批业务记录','读取授权范围内的任务、反馈和评分进度。合并重复事件，留出未公开验收数据。');\nlink('case','detect','checkIssue','问题线索和成功对照','交接问题表现、复现条件、相关原始记录和分母，排查误判。');\nlink('issue','checkIssue','assign','核实后的研究课题','用户指定的研究问题要有明确的验证目标和可用材料。主动发现的问题须可复现且有影响。缺证据先补查。只有主动排查未发现共性问题时，才结束本批检查。');\nlink('direct','assign','research','研究任务书','主管写明目标、验收标准和停止条件。需另立子任务时由引擎先核对重复任务与循环依赖。','main','M315 238 V372','现有团队能做',315,303);\nlink('gap','assign','spec','缺少专项能力','主管确认现有成员无法完成特定任务，研究架构师判断是否新增临时角色。研究中也可提出同样请求。','extra','M435 238 V294 Q435 303 444 303 H554','缺专长',494,303);\nlink('role','spec','grant','临时角色建议','说明如何判断工作完成、需要哪些权限、费用上限和时限。','extra');\nlink('permit','grant','create','权限和资源上限','在已批准的计划内分配权限，新增数据源、预算或工具则先补授权并重审。','extra');\nlink('join','create','research','回到原课题','增员只补指定工作。研究期间新增的角色把结果还给原申请人，不要求所有人重走已完成的步骤。','extra','M1308 334 V342 Q1308 351 1299 351 H444 Q435 351 435 360 V372','回到原课题，不增加评审席位',879,351);\nlink('ideas','research','peer','独立提案','研究员分别交出假设、预测和实验办法，说明什么结果可以推翻原判断。');\nlink('idea','peer','design','通过互评的假设','主管为每个方向选定优化研究员。有价值的不同解释可以并行验证。');\nlink('protocol','design','checkDesign','实验设计','说明比较条件、任务样本、预期差异与风险。只做研究时无需先改动现有版本。');\nlink('ready','checkDesign','implement','通过审查的方案','普通改动按获批设计实施。模型训练还需要专门的证据和全票授权。');\nlink('change','implement','test','参加对照的方案','只比较时复用现有实现。需要改动时各分支使用同一基线，组合版另测，不能相加单项收益。');\nlink('stats','test','checkResult','对照结果和异常','逐条核对新修复、新增错误、严重退化、时延、成本和缺失情况。');\nlink('findings','checkResult','select','按任务目标复核的结论','查因核实解释，比较核实差异，优化分别表决归因和效果。主管按验收标准确定送验内容。');\nlink('disprove','select','research','原问题仍需查因','只有任务要求解释原因、现有证据却无法说明原因时，才退回独立研究员。单纯比较得到反向结果可以直接送验。','retry','M375 483 V436','原因仍未查明',464,459);\nlink('revise','select','implement','改法未达标','同一假设下由原优化研究员修订并复测。新假设退回独立研究员，实验设计实质变化则重审。','extra','M435 545 V558 Q435 567 444 567 H1299 Q1308 567 1308 558 V546','归因成立、改法未达标，交原优化研究员修订',977,567);\nlink('locked','select','accept','锁定结论或候选版本','有充分证据的归因和比较结论可送验，包括某个方案退化的结论。仅达标且无严重退化的版本可作为发布候选。','ok','M315 545 V600','结论或版本',315,573);\nlink('report','accept','approve','提交发布审批','仅将通过独立验收的发布候选交审批人，附原始问题、改动、效果、风险、异议和回退办法。','ok','','通过',530.5,616);\nlink('release','approve','deliver','获准的版本与范围','待审批或已获批未发布时，如有新证据可能改变结论，先暂停该版本的审批和交付。复议改变结论则原审批失效，重新验收和审批。','ok','','批准',841.5,616);\nlink('close','deliver','finish','交付状态和本批结果','区分离线交付、实际发布和线上收益，未经授权不启动线上变更。');\nlink('again','finish','trigger','持续目标接收下一批','持续监测不必等待上一批审批。若新证据影响验收结论，只暂停相关版本的审批与交付，其他检查继续。','reuse','M1439 647 H1470 Q1479 647 1479 638 V231 Q1479 222 1470 222 H1440','持续监测与审批并行',1479,430,true);\nlink('opinions','approve','memory','保留审批意见','原话单独限权留存。研究组只接收去掉验收材料的建议，研究记忆关联处理过程和效果。','reuse','M686 663 V681 Q686 690 695 690 H1299 Q1308 690 1308 699 V716','原文单独保管，研究组只收去除验收题的建议',998,690);\nlink('history','memory','strategy','跨课题复盘','只使用可共享的研究记录和处理结果，不读取验收题及其改写。');\nlink('study','strategy','validate','研究方法和适用条件','在新课题上保持相同预算和相同标准，只改变本次要验证的方式。');\nlink('candidate','validate','adopt','新旧方法的验证结果','多批新课题中效果稳定，风险与成本达标且独立策略评估组表决通过才允许采用。');\nlink('next','adopt','assign','验证有效的研究方法','主管在以后符合条件的课题中复用。变更计划须交研究架构师重新规划，不能给单次任务自动续期。','reuse','M244 748 H229 Q220 748 220 739 V216 Q220 207 229 207 H243','后续课题复用',220,509,true);\n\n// 分支视图只展开与所选情形有关的退回路径。\nlink('given','trigger','checkIssue','直接核实指定的课题','已指定研究问题或比较对象时，直接核实证据和验证方法。无需先找低分案例，仍然要经过问题审查组、主管立项和独立验收。','main','M1211 176 V168 Q1211 159 1202 159 H695 Q686 159 686 168 V175','指定课题，直接核实',946,159,false,'all given watch');\nlink('onlyReport','accept','finish','只交报告，不交付业务改动','独立验收通过后交付研究结论、适用范围和限制。未产生业务改动时不走发布审批，报告本身不授予发布权限。','main','M484 601 V594 Q484 585 493 585 H1196 Q1205 585 1205 594 V600','只交报告，验收通过后交付',609,585,false,'all given watch');\nlink('askRole','research','assign','研究中申请增员','独立研究员或优化研究员说明现有分工解决不了的具体问题。主管核实后才交研究架构师判断需要哪项专长。','extra','M315 373 V239','研究中申请',315,303,false,'roles');\nlink('replan','spec','plan','越出原计划时，先调整计划','更换数据源、增添未获批的工具或扩充预算时，研究架构师先确认授权，再将修订计划交计划审查组检查。暂停受影响的分支，其他工作继续。','retry','M756 272 V266 Q756 257 747 257 H540 Q531 257 531 248 V118 Q531 109 540 109 H554','超出原计划，先补授权并重审',650,257,false,'roles');\nlink('stop','select','finish','本轮停止，不交付候选','预算耗尽、没有可继续验证的方案或风险超过上限时，说明原因并保存失败记录。单次交报告，持续目标仅在授权和预算仍有效时继续。','retry','M409 545 V580 Q409 589 418 589 H1184 Q1193 589 1193 598 V600','本轮停止，不提交审批',555,589,false,'failure');\nlink('blindfail','accept','select','未通过，反馈失败类型','独立验收组只向主管反馈失败类型和汇总结果。主管安排复查、修订或补测，复验换题。','retry','M384 601 V546','只报主管',315,573,false,'failure');\nlink('backReason','approve','research','归因有误，回到提案','研究员根据可共享的意见重查原因，不得接收验收题、答案或其改写。原候选不得直接再次审批。','retry','M598 601 V577 Q598 568 589 568 H239 Q230 568 230 559 V413 Q230 404 239 404 H243','归因有误，重新提案',416,568,false,'return');\nlink('backChange','approve','implement','改法不当，原负责人修改','原优化研究员根据去除验收材料后的建议修订，重新实验、审查和盲评。','retry','M778 601 V577 Q778 568 787 568 H1299 Q1308 568 1308 559 V546','改法不当，原优化研究员修订后复测',1050,568,false,'return');\nlink('backTest','approve','accept','验收漏测，保留锁定版补测','只遗漏了测试场景时，独立验收组换用未公开的新题补测，不把题目交回研究组。','retry','M555 632 H507','漏测',530.5,616,false,'return');\nlink('quiet','checkIssue','finish','主动排查未发现共性问题','仅适用于未指定课题的排查。单次给出检查结果，持续任务等下一批。用户指定课题时直接核实证据。','reuse','M764 238 V248 Q764 257 773 257 H1449 Q1458 257 1458 266 V564 Q1458 573 1449 573 H1416 Q1407 573 1407 582 V600','主动排查无异常，本批结束',1100,257,false,'one all');\nconst edgeById=Object.fromEntries(edges.map(e=>[e.id,e]));\nconst ruleData=[\n ['return','人工退回','归因有误 → 研究员重查　　改法不当 → 原优化研究员修订　　漏测 → 验收组补测'],\n ['train','模型训练','对照实验证实其他可行方案均未达标，研究与评审各方全票认定必须训练。']\n];\n\n\n\n// 每条路径对应一项读图示例，数据只保存在浏览器本地。\nconst routes=[\n ['all','全图','','',[]],\n ['one','单次任务','只处理指定批次','“优化今天的低分回复”只读任务发起当天的数据。评分未齐就等原批次，没有共性问题也交报告，不再跟踪下一天。',[\n  '用户希望优化查询助手今天的低分回复。研究架构师按业务时区确定日期，在允许访问的工作台里查找已有记录、提示词和工具描述。',\n  '次日评分才齐，仍然处理原日期。问题审查组核实是否反复发生同一种错误。没有共性问题就交代检查范围和结论，直接结束。',\n  '若有共性问题，研究组提出可检验的原因，优化研究员实现候选。通过实验和独立盲评后，业务负责人决定是否发布。',\n  '报告写清改了什么、哪些问题还未解决、是否获准交付。一次性授权不会自动延长。']],\n ['watch','持续研究','按约定持续监测','定期检查听单助手是否把“已受理”说成“已完成”。新证据补入已有课题，不重复立项。没有新问题就等下一批。',[\n  '研究架构师确认要跟踪的行为、数据源、触发方式、授权期限和预算。每次检查只读取授权范围内的新记录。',\n  '课题已指定，问题审查组直接核实。工具只返回“已受理”时，助手不能说“已完成”。即使后来操作成功，也按回复当时的状态判断。',\n  '若新证据可能推翻已通过的验收结论，暂停该候选审批与交付，其他监测照常继续。复议改变结论后，原审批失效。',\n  '批准交付后，实际效果用于后续检查。没有候选、没有新问题或未获批准时，都不发布改动。停用或到期后不再启动新研究。']],\n ['given','指定课题','直接验证用户的问题','例如“比较两种知识检索方法，只交报告”。无需先找低分案例。独立核实实验依据和结论后交报告，不申请发布。',[\n  '用户指定两种检索方案和比较目标。研究架构师查找已有实现、可用文档与评估样本，确认只读研究的范围。',\n  '问题审查组检查可比性，包括知识版本、问题来源和打分标准。证据不够先补齐。指定课题仍需核实依据。',\n  '研究员预期关键词检索的召回率更高，实测却是语义检索更高。对照条件一致、证据充分，这个结果就可以送验。',\n  '独立验收组使用未见任务复核结果。未检出明显差异时应说明不确定性，不能据此认定两者等效。报告没有部署权限。若需要上线，另走业务改动审批。']],\n ['roles','增设 Agent','只补缺少的专长','研究组需要核对知识库历史版本时，研究架构师先查现有角色。确需增员才交主管核准，权限受限，结果交回原课题。',[\n  '如果连检索日志都没有，先补数据。资料齐全，现有成员仍无法核对知识库历史版本，才考虑增加专长。',\n  '研究架构师写清要查的问题、允许访问的版本和工具、模型及退出条件。主管核对必要性和剩余预算。',\n  '引擎创建临时 Agent，只开放获准的资料。它交回历史条款的版本差异，原研究员据此判断原因，原优化研究员继续负责改动。',\n  '完成后回收权限。临时角色不能自授权限、给自己的方案投票或查看验收题。是否长期复用由策略评估组另行验证。']],\n ['failure','未达标处理','先判明失败原因','需要查明原因才退回重查，改法不当交原优化研究员。盲评未过只向主管反馈摘要，主管按原因分派。没有可行方案时结束本轮。',[\n  '模拟案例中，7 月 1 日起每单特惠单口碑值从加 0.2 分改为加 0.1 分，按订单完成日计算。7 月询问 6 月订单时，助手却回答加 0.1 分。',\n  '研究员怀疑旧规则没被检索到。如果记录显示旧规则已经返回，这个解释就站不住，由独立研究员重新查因。',\n  '若已确认是日期选择问题，改动解决了旧订单，却让生效日当天答错，交原优化研究员调整方案并重新实验。',\n  '独立验收未通过，只向主管反馈错误类型和汇总结果。修订后重做对照，用新题复验。预算耗尽或无合格候选就结束本轮，不送发布。']],\n ['return','人工退回','按原因交给原负责人','归因错误退独立研究员，改法不当退原优化研究员，漏测由独立验收组补测。原话限权归档，只转达可共享的建议。',[\n  '归因有误。审批人指出旧规则已经返回，研究组却认定没有检索到。交独立研究员重新提案，再互评、审查和实验。',\n  '改法有误。审批人指出方案修好了历史订单，却把新订单也套用旧规则。交原优化研究员在原分支修订。设计发生实质变化则先重审。',\n  '只缺生效日当天的验收样本。独立验收组保留锁定版本，另取未公开样本补测。原题不能转给研究组。',\n  '审批原话单独保管，研究员只收去除验收材料后的建议。任何改过的候选都要重新实验、盲评和审批。暂缓时保留进度，不发布。']],\n ['method','方法改进','验证以后怎样研究更有效','复盘重复返工的原因，提出改进建议。用新课题和相同预算做对照，独立验证有效后，主管才在后续适用课题采用。',[\n  '多个课题因基线不一致而重跑。策略研究员检查记录，发现计划写对了版本，有些分支却加载了旧版。',\n  '原流程在 00 约定基线。新流程增加一次检查，在 03 开跑前核对每个分支实际加载的基线版本。',\n  '研究组用新课题在同等预算下比较两种流程。独立策略评估组复核基线错误导致的重跑次数、总成本和业务效果，计入新增检查的开销。',\n  '只有改进稳定且评审通过，主管才在相关新课题采用。没有授权和验证预算时只存档。']]\n];\nconst byRoute=Object.fromEntries(routes.map(r=>[r[0],r]));\nconst special={\n vote:['评审规则','每个环节独立表决',[\n '互评、审查和验收每组至少三名独立成员。计划、问题、方案和实验各由不同小组审查。业务与研究方法分别验收。',\n '按提案预先确认名单，作者、合作者及利益相关者回避。回避后人数不足就补足合格席位。所有成员独立提交判断和理由，收齐有效票再计票。可共用模型，各自的记录和数据权限须隔离。',\n '常规通过和退回均需过半。若没有多数，先补证再表决，仍无多数就暂缓。主管不能减席或改票。',\n '关键新证据可能推翻验收结论时，暂停相关审批与交付，由至少三名未参与原裁决的成员复议。确认验收题泄漏时停止验收。严重退化的版本不得作为发布候选。模型训练另行全票表决。']],\n train:['模型权重','什么情况下才能训练',[\n '先通过对照实验排查提示词、知识、检索、工具、数据与评分等原因。有可行办法未验证，或证据不足以指向模型能力时，不允许训练。',\n '列明最佳非训练方案、目标差距、训练样本与隔离办法、预算、停止条件和回退方案。',\n '独立研究员、优化研究员、互评组及问题、方案、实验三个审查组的所有指定成员须一致认定必须训练。每人一票，作者只代表研究方。反对、弃权、缺票、缺理由或要求补证都不能启动。独立验收组不参加训练投票。',\n '全票只适用于这次获批计划。训练后的候选须与最佳非训练方案对照，仍要独立验收与人工审批。再次训练重新申请。']],\n team:['课题研究组','谁负责判断原因，谁负责改动',[\n '研究员按交付目标独立提案，互评组逐项找反例。主管按通过互评的提案分配实验分支。需要查因时，分别验证不同解释。',\n '主管给每个方案指定一名优化研究员。此人从设计实验开始跟进，负责实施和退回后的修订。',\n '研究中缺专长时回到增员分支。数据源、权限或验收依据超出计划时，由研究架构师修订并交计划审查组重审。']],\n scope:['架构范围','单次与持续任务共用同一套引擎',[\n '不同项目通过命令行、工作台或 API 描述目标。引擎管理任务记录、研究分支、资源和权限。',\n '单次或持续决定何时取数、何时停止。能否上线由业务负责人按版本和范围另行决定。',\n '这是目标架构。当前本地项目已支持回复提示词的离线优化与审批交付。长期监测、按需创建新角色和线上发布等仍是规划能力。示例用于说明路径，不代表线上结果。']]\n};\nconst review=[\n ['用户已有课题','直接核对研究材料与验证条件，不强制挖掘低分案例。只交结论的研究仍需独立验证，不触发发布。'],\n ['评分次日才到','“今天”固定为发起日。缺评分就等原批次，补齐后接着做，不会自动变成长期监测。'],\n ['持续任务无异常','结束本批检查，等下一次触发。同一问题补入原课题，避免重复立项。新一批监测不等待上一批审批。'],\n ['缺数据或专长','缺记录先补数据，缺专长才增员。更换数据源或改变授权时回研究架构师、计划审查组，只暂停受影响的分支。'],\n ['三人中一人提案','作者回避后只剩两人。补足合格评委，不能临时增加支持票或让主管代投。'],\n ['优化得分上升但归因未证实','补做能区分不同原因的对照。不能只看总分就送验，也不能靠改本轮评分标准让候选通过。'],\n ['预测与比较结果相反','比较任务可提交可信的反向结论。需要解释原因却仍未查明时，再退回 02。'],\n ['父子任务互相等待','委托前检查依赖。若双方都需要对方尚未得出的结论，回 02 设计联合实验。'],\n ['审批期间发现新风险','暂停受影响版本的审批和交付。复议确认风险判断变化时，原审批失效，重新验收和审批。'],\n ['审批人退回','原话单独限权保存，去除验收材料后转达建议。归因错误、改法不当、验收漏测分别交独立研究员、原优化研究员、独立验收组处理。暂缓时保留现场，不发布。'],\n ['审批期间线上版本已更新','原候选只和旧版比过。先暂停交付，以新的线上版本重做对照和独立验收，再提交审批。'],\n ['经验可能有用','在研究预算内用新课题验证。独立策略评估组通过后由主管决定是否采用。一次性任务不会因此自动续跑。']\n];\nconst phaseNotes=[\n '用户、监测和上级任务都可发起研究。研究架构师明确目标、权限与可执行计划。查明原因、比较方案和优化效果分别约定验收依据。',\n '指定课题直接核实材料。仅在主动排查时先找共性问题。立项时同时明确交付物与验收条件。',\n '只缺专长就增员。需要独立验收才拆子任务，先查重和依赖。父任务与子任务互相等待时，回 02 做联合实验。',\n '查因时提出不同解释，比较时设计公平对照，优化时再由优化研究员与提案人共同确定改动。',\n '预测被推翻时，先看原问题是否已得到回答。比较任务可以交付反向结论。优化任务只有达标的版本能送验。',\n '只交研究结论时，独立验收后交报告。改动业务则须由业务负责人审批，所有决定留档。',\n '独立开展，不阻塞本次交付。没有新的授权和预算时只保存建议。'\n];\n\n// 单次与持续方式共享业务研究。方法的验证独立于业务发布。\nconst extraNodes={\n given:'goal plan checkPlan enable trigger checkIssue assign research peer design checkDesign implement test checkResult select accept finish',\n roles:'assign spec grant create research plan checkPlan enable',\n failure:'research implement test checkResult select accept finish',\n return:'approve research implement accept memory',\n method:'approve memory strategy validate adopt assign'\n};\nconst extraEdges={\n given:'request proposal approved start given issue direct ideas idea protocol ready change stats findings locked onlyReport',\n roles:'gap role permit join askRole replan proposal approved',\n failure:'revise change stats findings disprove blindfail stop',\n return:'backReason backChange backTest opinions',\n method:'opinions history study candidate next'\n};\nconst linears=['request','proposal','approved','start','data','case','issue','direct','ideas','idea','protocol','ready','change','stats','findings','locked','report','release','close','opinions','quiet'];\nlet route='all',state={};\nconst showEvery=()=>({items:new Set(nodes.map(n=>n[0])),lines:new Set(edges.filter(e=>!e.only||e.only.split(' ').includes('all')).map(e=>e.id))});\nfunction selection(key){\n if(key==='all')return showEvery();\n if(key==='one'||key==='watch'){\n   const items=new Set(nodes.filter(n=>(n[1]!==2&&n[1]!==6)||n[0]==='memory').map(n=>n[0]));\n   if(key==='watch'){\n     items.delete('detect');\n     const lines=new Set(linears.filter(id=>!['data','case','quiet'].includes(id)));\n     for(const id of ['given','onlyReport','again'])lines.add(id);\n     return {items,lines};\n   }\n   return {items,lines:new Set(linears)};\n }\n return {items:new Set(extraNodes[key].split(' ')),lines:new Set(extraEdges[key].split(' '))};\n}\nfunction selectRoute(key,reset=true){\n if(!Object.prototype.hasOwnProperty.call(byRoute,key))key='all';\n if(infoBox.open)infoBox.close();\n route=key;state=selection(key);\n document.body.classList.toggle('filtered',key!=='all');\n $('#compactSelect').value=key;\n document.querySelectorAll('#routes button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.route===key)));\n $('#caption').hidden=key==='all';\n $('#caption strong').textContent=byRoute[key][2];\n $('#caption span').textContent=byRoute[key][3];\n for(const n of nodes){\n   const card=$('#node-'+n[0]);\n   card.classList.toggle('dim',!state.items.has(n[0]));\n   card.querySelectorAll('.m0,.m1').forEach(word=>word.classList.toggle('dim',key==='one'&&word.classList.contains('m1')||key==='watch'&&word.classList.contains('m0')));\n }\n for(const e of edges){\n   const line=$('#line-'+e.id),on=state.lines.has(e.id);\n   line.classList.toggle('shown',!!e.only&&on);\n   line.classList.toggle('dim',!on);\n   line.classList.toggle('active',key!=='all'&&on);\n   line.classList.toggle('off',key==='return'&&['report','revise','locked','next'].includes(e.id)||key==='failure'&&e.id==='locked'||key==='roles'&&['issue','request','direct'].includes(e.id)||key==='failure'&&e.id==='report');\n }\n for(let i=0;i<phases.length;i++){\n   $('#lane-'+i+' .phase').classList.toggle('dim',!nodes.some(n=>n[1]===i&&state.items.has(n[0])));\n }\n $('#rule-return').classList.toggle('dim',!['all','return','failure'].includes(key));\n $('#rule-train').classList.toggle('dim',key!=='all');\n makeMobile();\n if(reset){\n   $('#frame').scrollLeft=0;\n   window.scrollTo(0,0);\n   if(location.hash!=='#'+key){\n     try{history.replaceState(null,'','#'+key)}catch(error){if(error.name!=='SecurityError')throw error}\n   }\n }\n}\nconst button=(text,action,klass='')=>{\n const b=document.createElement('button');b.type='button';b.textContent=text;b.className=klass;b.onclick=action;return b;\n};\nconst div=(tag,contents='',klass='')=>{\n const obj=document.createElement(tag);obj.className=klass;obj.textContent=contents;return obj;\n};\nfunction makeMobile(){\n const area=$('#mobileFlow');\n area.replaceChildren(div('h1','RSI 研究蜂群 · 自主研究引擎'),div('p','目标架构 · 点节点看职责，点箭头看交接。'));\n const covered=new Set();\n for(let i=0;i<phases.length;i++){\n   const members=nodes.filter(n=>n[1]===i&&state.items.has(n[0]));\n   if(!members.length)continue;\n   const section=div('section');\n   const h3=div('h3',phases[i][0]+'　'+phases[i][1]);\n   h3.style.color=phases[i][4];\n   section.append(h3,div('p',phaseNotes[i]));\n   for(const n of members){\n     const [id,,,k,tag,title,sub]=n;\n     const b=button('',()=>openItem('node',id),'mobileItem');\n     const top=div('b');top.append(div('i',tag),document.createTextNode(title));\n     const modeWord=route==='one'?'单次':route==='watch'?'持续':'';\n     let copy=sub;\n     if(modeWord&&id==='trigger')copy=route==='one'?'按用户指定的范围完成一次研究。':'按约定周期或上游事件读取新记录。';\n     if(modeWord&&id==='finish')copy=route==='one'?'交付本批结论后结束。':'按授权期限等待新数据。';\n     b.append(top,div('span',copy));\n     ['--tone','--pale','--stroke'].forEach((key,index)=>b.style.setProperty(key,tones[k][index]));\n     section.append(b);\n     for(const e of edges.filter(e=>e.from===id&&state.lines.has(e.id))){\n       const relation=e.label&&e.label.length>2?e.label:e.what;\n       const sameStage=byId[e.to][1]===i&&!covered.has(e.to);\n       const word=(sameStage?'↓ ':'↳ ')+relation+(sameStage?'':' → '+byId[e.to][5]);\n       const edgeButton=button(word,()=>openItem('line',e.id),'mobileEdge');\n       edgeButton.style.color=color[e.type];\n       section.append(edgeButton);\n     }\n     covered.add(id);\n   }\n   area.append(section);\n }\n area.append(button('评审与回避　每组至少三名独立成员',()=>openItem('rule','vote'),'mobileRule'));\n for(const [id,label,value] of ruleData)area.append(button(label+'　'+value,()=>openItem('rule',id),'mobileRule'));\n}\nfunction startDialog(kicker,title,large=false){\n $('#kicker').textContent=kicker;$('#dialogTitle').textContent=title;\n infoBox.classList.toggle('large',large);detail.replaceChildren();\n}\nfunction finishDialog(){\n if(!infoBox.open)infoBox.showModal();\n infoBox.scrollTop=0;$('#close').focus({preventScroll:true});\n}\nfunction dl(entries){\n const list=div('dl');\n for(const [a,b] of entries){\n  const row=div('div');row.append(div('dt',a),div('dd',b));list.append(row);\n }\n detail.append(list);\n}\nfunction actions(links){\n if(!links.length)return;\n const nav=div('div','','actions');\n for(const [text,fn] of links)nav.append(button(text,fn));\n detail.append(nav);\n}\nconst viewRoute=k=>['查看'+byRoute[k][1]+'路径',()=>selectRoute(k)];\nconst viewItem=(k,id,txt)=>[txt,()=>openItem(k,id)];\nfunction example(key){\n const r=byRoute[key];\n startDialog('路径示例 · '+r[1],r[2]);\n const steps=div('ol');\n for(const word of r[4])steps.append(div('li',word));\n detail.append(steps);\n actions([viewRoute(key),['返回全图',()=>selectRoute('all')]]);\n finishDialog();\n}\n\nconst info={\"goal\":[\"接收任务\",\"goal\",[\"提交优化目标\",\"用户输入\",\"需要优化的任务和业务日期\"],[[\"读取材料\",\"wb\"],[\"制定计划\",\"architect\"]]],\"architect\":[\"研究架构师\",\"plan\",[\"找数据，定计划\",\"任务、已授权的项目与材料\",\"研究范围、可用场景和验证方法\"],[[\"审查计划\",\"plancheck\"]]],\"plancheck\":[\"计划审查\",\"checkPlan\",[\"核对目标和改动权限\",\"研究计划、样本概况和预算\",\"三席对计划的表决与理由\"],[[\"启用计划\",\"engine\"]]],\"engine\":[\"启用计划\",\"enable\",[\"定基线、预算和标准\",\"通过审查的研究计划\",\"本轮任务书和数据使用范围\"],[[\"查找问题\",\"find\"]]],\"wb\":[\"读取业务记录\",\"trigger\",[\"核对采集和评分进度\",\"获准只读的业务数据\",\"可评、待评、低分数量与缺项\"],[[\"检查可用场景\",\"architect\"]]],\"find\":[\"发现问题\",\"detect\",[\"从低分记录归纳问题\",\"同场景的低分样本和成功对照\",\"共同失败表现和支持样本编号\"],[[\"核对证据\",\"check\"]]],\"check\":[\"问题审查\",\"checkIssue\",[\"排查误判和偶发问题\",\"问题描述、失败证据和成功对照\",\"能否确认一类可复现的问题\"],[[\"立项\",\"scope\"]]],\"scope\":[\"主管立项\",\"assign\",[\"选择课题和实验预算\",\"核实后的问题和本轮预算\",\"选定场景、优先级和约束\"],[[\"查找原因\",\"research\"]]],\"research\":[\"独立提案\",\"research\",[\"独立提出原因和改法\",\"任务书、低分证据和成功对照\",\"各自的假设、预测及反证条件\"],[[\"分案互评\",\"peer\"]]],\"peer\":[\"交叉互评\",\"peer\",[\"核对证据，寻找反例\",\"有支持样本的独立提案\",\"互评意见与保留的提案\"],[[\"设计实验\",\"design\"]]],\"design\":[\"设计实验\",\"design\",[\"与提案人设计实验\",\"通过互评的提案或退回意见\",\"每条分支的改法、对照条件和风险\"],[[\"审查设计\",\"review\"]]],\"review\":[\"审查设计\",\"checkDesign\",[\"检查能否验证假设\",\"实验设计和可修改范围\",\"对各分支的审查结论\"],[[\"实现改动\",\"optimize\"]]],\"optimize\":[\"实施改动\",\"implement\",[\"按方案修改提示词\",\"审查通过的设计和历史反馈\",\"各候选追加的提示词\"],[[\"回放比较\",\"lab\"]]],\"lab\":[\"对照实验\",\"test\",[\"同批回放原版和候选\",\"基线、候选和开发任务\",\"每个任务的前后变化和净改善\"],[[\"复核结论\",\"audit\"]]],\"audit\":[\"实验审查\",\"checkResult\",[\"分别判断原因与收益\",\"实验结果、预测和改动内容\",\"归因、效果两项表决和理由\"],[[\"记录结果\",\"pool\"]]],\"pool\":[\"登记候选\",\"select\",[\"记录改对和改错的题\",\"全部已完成的对照和审查\",\"候选记录与可送验的版本\"],[[\"选择候选\",\"decide\"]]],\"decide\":[\"主管择优\",\"select\",[\"选定版本或退回修改\",\"符合送验条件的候选和审查意见\",\"锁定版本、退回理由或停止决定\"],[[\"独立验收\",\"verify\"],[\"修订原分支\",\"optimize\"],[\"重提假设\",\"research\"]]],\"verify\":[\"独立验收\",\"accept\",[\"用未见任务盲评\",\"锁定版本及隔离的独立验收集\",\"验收汇总与三席表决，原题不回传\"],[[\"汇总证据\",\"report\"]]],\"report\":[\"汇总证据\",\"accept\",[\"汇总效果与风险\",\"通过验收的版本和实验记录\",\"原始问题、优化结论、风险和回退办法\"],[[\"申请审批\",\"human\"]]],\"human\":[\"人工审批\",\"approve\",[\"批准、退回或暂缓\",\"原始目标、证据、分歧和优化结论\",\"人工决定、意见原文和退回去向\"],[[\"批准离线交付\",\"release\"],[\"重查根因\",\"research\"],[\"修订方案\",\"optimize\"],[\"换题补测\",\"verify\"],[\"保留意见\",\"memory\"]]],\"release\":[\"离线交付\",\"deliver\",[\"只生成离线交付包\",\"人工批准的指定版本\",\"离线交付包，保留回退办法\"],[[\"保留记录\",\"mem\"]]],\"memory\":[\"人工意见\",\"memory\",[\"保存每次审批原话\",\"人工决定与锁定版本\",\"意见、负责人和后续处理记录\"],[[\"关联研究结果\",\"mem\"]]],\"mem\":[\"研究记录\",\"memory\",[\"各阶段自动留档\",\"实验结果、失败记录与人工意见\",\"可追溯的研究记录，排除独立验收题\"],[[\"另行研究方法\",\"extract\"]]],\"extract\":[\"提出策略\",\"strategy\",[\"从成败记录提炼建议\",\"各分支实测效果与人工意见\",\"下轮可以验证的选案顺序\"],[[\"对比选案顺序\",\"validate\"]]],\"validate\":[\"对比策略\",\"validate\",[\"在新课题上比较方法\",\"同预算的新课题对照\",\"是否支持调整选案顺序\"],[[\"决定是否采用\",\"policy\"]]],\"policy\":[\"策略决策\",\"adopt\",[\"决定是否复用新方法\",\"跨课题评估与适用条件\",\"后续课题可选用的已验证策略\"],[[\"在新课题中引用\",\"scope\"]]]};\nfunction showRuntime(id){\n const entries=Object.entries(info).filter(([,fields])=>fields[1]===id);\n if(!entries.length){\n  detail.append(div('p',id==='finish'?'本地引擎按本次运行状态结束，尚无常驻调度。':'规划能力。当前本地引擎使用预设角色，尚不按需增员。','foot'));\n  return\n }\n const card=div('details','','runtime');\n card.append(div('summary','当前本地引擎 · '+entries.map(([k,f])=>f[0]).join(' / ')));\n for(const [code,[title,view,fields,next]] of entries){\n  const [task,input,output]=fields;\n  card.append(div('h3',title),div('p',task));\n  const pair=div('dl');\n  for(const [k,v] of [['输入',input],['交付',output]]){\n   const row=div('div');row.append(div('dt',k),div('dd',v));pair.append(row)\n  }\n  card.append(pair);\n  const actions=div('div','','actions');\n  for(const [label,target] of next){\n   if(info[target][1]!==id)actions.append(button(label+' →',()=>openItem('node',info[target][1])));\n  }\n  if(actions.children.length)card.append(actions);\n }\n detail.append(card);\n}\nfunction openItem(kind,id){\n let links=[];\n if(kind==='node'){\n   const n=byId[id],ph=phases[n[1]];\n   startDialog(ph[0]+'　'+ph[1]+'　/　'+n[4],n[5]);\n   dl([['负责人',n[7]],['输入',n[8]],['怎么做',n[9]],['后续处理',n[10]]]);\n   showRuntime(id);\n   const actor=n[4];\n   const related=nodes.filter(item=>['主管','研究架构师','优化研究员'].includes(actor)&&item[4]===actor&&item[0]!==id);\n   if(related.length){\n    detail.append(div('p',actor+' 在其他步骤的工作','foot'));\n    for(const item of related)links.push(viewItem('node',item[0],item[5]));\n   }\n   if(['checkPlan','checkIssue','research','peer','checkDesign','checkResult','accept','validate'].includes(id)) links.push(viewItem('rule','vote','评审与回避'));\n   if(['plan','assign','spec','grant','create','research'].includes(id))links.push(viewRoute('roles'));\n   if(['peer','research','design'].includes(id))links.push(viewItem('rule','team','课题研究组分工'));\n   if(['implement','checkDesign','design','checkResult'].includes(id))links.push(viewItem('rule','train','模型训练条件'));\n   if(['select','checkResult','accept'].includes(id))links.push(viewRoute('failure'));\n   if(['approve','accept','memory'].includes(id))links.push(viewRoute('return'));\n   if(['enable','trigger','finish'].includes(id))links.push(viewRoute('one'),viewRoute('watch'));\n   if(['adopt','strategy','validate','memory'].includes(id))links.push(viewRoute('method'));\n   if(id==='goal'||id==='deliver')links.push(viewItem('rule','scope','规划和当前能力'));\n }else if(kind==='line'){\n   const e=edgeById[id],a=byId[e.from],b=byId[e.to];\n   startDialog('节点交接　/　'+a[4]+' → '+b[4],e.what);\n   dl([['上游',a[5]],['交接条件',e.how],['下游',b[5]]]);\n   links.push(viewItem('node',a[0],'查看上游'),viewItem('node',b[0],'查看下游'));\n }else if(kind==='phase'){\n   const ph=phases[+id];\n   startDialog('阶段分工　/　'+ph[0],ph[1]);\n   detail.append(div('p',phaseNotes[+id]));\n   const entries=nodes.filter(n=>n[1]===+id);\n   dl(entries.map(n=>[n[4],n[5]+'　'+n[6]]));\n   links=entries.map(n=>viewItem('node',n[0],n[5]));\n }else if(kind==='rule'){\n   if(id==='return'){selectRoute('return');return}\n   const r=special[id];startDialog(r[0],r[1]);\n   const ol=div('ol');r[2].forEach(s=>ol.append(div('li',s)));detail.append(ol);\n   if(id==='scope')links.push(viewRoute('one'),viewRoute('watch'));\n   if(id==='team')links.push(viewRoute('roles'));\n   if(id==='vote'||id==='train')links.push(id==='train'?viewItem('rule','vote','常规评审'):viewItem('rule','train','模型训练'));\n }\n actions(links);finishDialog();\n}\nfunction openReview(){\n startDialog('RSI 研究蜂群　/　架构审阅','关键路径与边界检查',true);\n const table=div('table'),head=div('thead'),hr=div('tr'),body=div('tbody');\n hr.append(div('th','需要判断的情况'),div('th','引擎应该怎么处理'));head.append(hr);\n for(const [a,b] of review){const row=div('tr');row.append(div('th',a),div('td',b));body.append(row)}\n table.append(head,body);detail.append(table);\n detail.append(div('p','本页是目标架构。当前本地项目支持回复提示词的离线优化与审批交付。图中的持续监测、临时增员和自动发布接口仍需实现。','foot'));\n actions([viewItem('rule','vote','评审与回避'),viewItem('rule','train','模型训练条件'),viewRoute('return')]);finishDialog();\n}\nfor(const [key,name] of routes){\n const b=button(name,()=>selectRoute(key));b.dataset.route=key;\n $('#routes').append(b);$('#compactSelect').append(new Option(key==='all'?'整体流程':name,key));\n}\nfunction activate(event){\n const el=event.target.closest('.item');\n if(el){event.preventDefault();openItem(el.dataset.kind,el.dataset.id)}\n}\nmap.addEventListener('click',activate);\nmap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')activate(e)});\n$('#guideOpen').onclick=openReview;\n$('#compactSelect').onchange=e=>selectRoute(e.target.value);\n$('#caption button').onclick=()=>example(route);\n$('#close').onclick=()=>infoBox.close();\ninfoBox.addEventListener('click',e=>{if(e.target===infoBox){\n const b=infoBox.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)infoBox.close()\n}});\n$('#zoom').onclick=()=>{\n const yes=document.body.classList.toggle('zoom');\n $('#zoom span').textContent=yes?'适应窗口':'放大';$('#zoom').setAttribute('aria-pressed',String(yes));\n $('#zoom').title=yes?'适应窗口':'放大节点';\n};\n$('#view').onclick=()=>{\n const yes=document.body.classList.toggle('allMap');\n $('#view').textContent=yes?'顺序看':'看全图';\n};\n$('#print').onclick=()=>window.print();\nwindow.addEventListener('hashchange',()=>selectRoute(location.hash.slice(1),false));\nselectRoute(location.hash.slice(1)||'all',false);\n\n<\/script><\/body><\/html>\n"
+</script>
+<script>
+'use strict';
+// 全局图中的节点说明及其在研究蜂群详图中的对应位置。
+const cards = {
+  sources:['任务可以从哪里发起',[
+    ['用户委托','可以直接指定课题，也可以只给目标。架构师先查获准访问的项目、资料和接口，再确认缺失的关键条件。'],
+    ['持续监测','按计划或在事件发生时读取新记录。发现异常后先核实，已有课题补充证据，避免重复立项。'],
+    ['父任务委托','父任务把一个可以独立验收的问题交给引擎。子任务沿用相同的流程，结果交回父任务。']
+  ],['看单次研究流程','one']],
+  goal:["任务要回答什么问题",[
+    ["查明原因","列出要解释的现象。用能区分不同原因的证据，提交归因结论。"],
+    ["比较方案","事先约定比较条件和指标。只要求报告时，交付差异、证据及适用条件。"],
+    ["优化效果","明确要改善的指标、不能牺牲的能力、成本上限和可改范围。涉及发布再交人工审批。"]
+  ],["看目标如何传给研究架构师","all","line","request"]],
+  project:['怎样接入一个项目',[
+    ['确定范围','研究对象可以是应用、算法、数据、工作流程或 RSI 自身。先确认哪些内容允许查看、试改或发布。'],
+    ['接入资源','从获准的接口读取已有记录或接收新事件。缺少接口时，可在授权范围内补齐适配程序。'],
+    ['能否验证','复现当前版本的结果，核对评价方法，并将验收数据与开发材料隔离。计划经独立审查后，引擎再核对权限和预算。'],
+    ['缺少权限','暂停受影响的分支，说明还缺什么。其他获准的分支可以继续。']
+  ],['看研究计划审查','all','node','checkPlan']],
+  engine:['研究引擎与研究蜂群怎样分工',[
+    ['RSI','递归自我改进（Recursive Self-Improvement）。同一套研究流程既能处理外部任务，也能用来改进 RSI 自己的分工、实验方法或引擎。'],
+    ['研究引擎','负责接收任务、安排团队、调度运行、记录任务依赖，以及在条件满足时恢复工作。'],
+    ['研究蜂群','架构师制定计划，主管分配资源并决定下一步，研究员设计和验证方案。审查与验收由独立成员承担。'],
+    ['当前实现','本图说明目标架构。当前本地项目已支持单批回复提示词优化、独立验收和离线交付。递归调度、持续监测和框架自动改进仍在设计中。']
+  ],['看研究蜂群全图','all']],
+  schedule:["一次研究与持续监测",[
+    ["单次任务","固定范围，交付后结束。若因缺材料或预算用尽而停止，写明仍未查清的问题。"],
+    ["持续任务","按计划或事件读取新数据，去重后把新证据补到原课题。监测和审批可以并行。"],
+    ["关键反例","新证据可能改变验收结论时，只暂停有关版本的审批和交付。其他检查继续。"]
+  ],["看持续研究流程","watch"]],
+  team:['团队、模型与工具怎样分配',[
+    ['按课题组队','架构师根据待验证的问题设计分支，主管选定负责人。不同角色可以配置不同模型和可用工具。'],
+    ['补充专长','缺少某项能力时可申请临时 Agent。说明职责、交付物、权限、预算和期限，获准后加入原任务。'],
+    ['保持独立','增员不增加评审票。参与提案和实施的成员不能裁决自己的工作。']
+  ],['看增员与权限','roles']],
+  guard:['执行前检查哪些条件',[
+    ['权限与预算','任务只能使用已获准的数据、工具与资源。子任务从上层额度中分配。扩大范围前须补充授权并复审。'],
+    ['独立验收','研究组不得读取验收材料或在本轮改动验收标准。使用新标准须重新评估基线和候选。'],
+    ['特殊操作','申请模型训练，须用对照实验证明其他可行方案无法达标，且独立研究员、优化研究员、互评组及问题、方案、实验三个审查组的全部指定成员一致通过。独立验收组不参与表决。']
+  ],['看模型训练的准入条件','all','rule','train']],
+  launch:['引擎何时启动或恢复研究',[
+    ['首次启动','引擎将目标和可用资源交给研究架构师。架构师组织制定计划，计划审查通过后才能执行实验。'],
+    ['后续运行','持续任务按计划接收新批次。依赖子任务的分支等结果返回后，按保存的进度继续。']
+  ],['看研究计划','all','phase',0]],
+  progress:['蜂群向引擎报告什么',[
+    ['运行中','记录当前阶段、负责人、分支状态、资源消耗以及等待的材料或子任务。'],
+    ['结束时','保存研究结论、证据、候选和失败原因。引擎据此恢复上层分支、提交审批或结束本批研究。']
+  ],['看送验与停止条件','all','node','select']],
+  stop:["什么时候结束本轮研究",[
+    ["主动排查","没发现共性问题时结束本批检查。用户已经指定课题，直接核实材料是否足以回答问题。"],
+    ["停止实验","风险超限、预算用尽或没有可行方案时，保留原版，记录已排除的方案和证据缺口。"],
+    ["比较完成","结论与预期相反也能送验。未检出明显差异时，应说明不确定性，不能认定两者等效。"]
+  ],["看停止条件","failure","line","stop"]],
+  assessment:['独立验收后如何处理',[
+    ['通过','交付研究结论与证据。涉及发布时，先交人工审批。'],
+    ['未通过','只给主管失败类型和汇总结果，由主管判断该重查原因、修订方案还是补测。']
+  ],['看验收与审批','all','phase',5]],
+  pass:['通过验收后，谁接收结果',[
+    ['研究报告','发起方收到结论、证据和适用范围。子任务把这些材料交回父任务。'],
+    ['发布申请','需要上线时，审批人对照原问题、候选版本、收益和风险，决定是否批准发布。']
+  ],['看验收报告如何交给审批人','all','line','report']],
+  blindfail:['盲评未通过，主管收到什么',[
+    ['失败摘要','独立验收组说明哪些场景未达标、差距有多大。验收题、答案和改写留在验收组。'],
+    ['后续处理','主管按原因安排重查、修订或补测。修订后的候选重新实验，再用未公开的新样本验收。']
+  ],['看验收未通过的处理路径','failure','line','blindfail']],
+  backReason:['回到 02　研究员重查根因',[
+    ['退回依据','审批人指出原假设解释不了的现象。主管去除验收材料后，将问题交回独立研究员。'],
+    ['重新提案','研究员根据反例重新提出假设。通过互评后，与优化研究员重新设计对照实验。']
+  ],['看归因有误的退回路径','return','line','backReason']],
+  backChange:['回到 03　原优化研究员修订方案',[
+    ['沿用原分支','假设和对照条件不变时，原优化研究员结合反馈和失败记录修订方案。'],
+    ['再次送审','新版本须重新做对照实验和独立验收，涉及发布时再次提交人工审批。']
+  ],['看方案有误的退回路径','return','line','backChange']],
+  backTest:['回到 04　验收组补测',[
+    ['补测条件','候选版本未变，仅遗漏某类场景。独立验收组换用未公开的新样本，按原标准补测。'],
+    ['交回结果','将补测证据交回审批人。若改动了候选版本，须重新实验并验收。']
+  ],['看验收遗漏的退回路径','return','line','backTest']],
+  voting:['独立研究与表决',[
+    ['独立提交','至少三名研究员先各自提交依据、推断和可检验的预测，再交换意见。不同解释可保留为并行分支。'],
+    ['独立评审','互评、各阶段审查和验收组分别至少三名独立成员。作者、合作者和有利益冲突的成员回避。'],
+    ['表决','收齐有理由的有效票后计票。常规通过和退回都须过半。无多数先补证再议，仍无多数则暂缓。主管不能改票。出现可能改变结论的新证据，由至少三名未参与原裁决的成员复议。']
+  ],['看表决与回避规则','all','rule','vote']],
+  rules:['什么时候需要子任务',[
+    ['同一课题','多个方案回答同一问题、使用同一套验收标准时，在原课题内比较。已有明确步骤的操作也留在原任务。'],
+    ['临时增员','目标与方案已明确，只缺一项专长时，给当前课题增派成员。'],
+    ['独立子任务','子问题需要自行提出假设、组织对照，且有独立的验收标准时，才交引擎查重、核对依赖和授权。若相互依赖，留在原课题联合验证。']
+  ],['看原课题如何增员','roles']],
+  options:['哪些方案在同一课题内比较',[
+    ['同一目标','多个方案想改善同一个结果，且使用相同的验收标准，就在同一课题内做对照实验。'],
+    ['怎样比较','分别运行原方案和每个候选方案。若考虑组合改动，组合方案要单独验证，不能把单项收益直接相加。']
+  ],['看对照实验','all','node','test']],
+  specialist:['缺少某项专长时怎样增员',[
+    ['判断需求','目标和验收标准都不变，只缺一项能力时，架构师说明需要的专长、工作范围和交付物。'],
+    ['安排成员','主管核对必要性和预算。引擎按授权创建临时 Agent，完成后收回权限。'],
+    ['回到原任务','临时成员把成果交给原负责人，不因此增加评审票数。']
+  ],['看临时成员如何加入','roles']],
+  delegate:["发起子任务前先查什么",[
+    ["需要独立研究","说明要回答的新问题、验收标准，以及哪条分支要用这个结果。只缺一项专长时直接增员。"],
+    ["避免重复","主管核对已有结论。引擎检查任务依赖，确认不会相互等待再复用已有任务。没有合适的研究才另行委托。"],
+    ["预算和权限","子任务开销计入父任务预算。只有依赖结果的分支等待，其他分支继续。"]
+  ],["看分支与资源分工","all","node","assign"]],
+  boundary:["如何判断能否单独委托",[
+    ["可独立验收","例如先验证一条缓存失效规则能否识别过期数据。报表整体是否变快，交回父任务判断。"],
+    ["核对依赖","查已有任务及其上下游。有适用结论就直接复核，有同项研究且不会相互等待就等它完成。"],
+    ["明确边界","约定交付物、接收分支、授权、预算和期限。子任务也不能读取上级保留的验收材料。"]
+  ],["看引擎如何核验计划","all","node","enable"]],
+  cycle:["两个任务都在等对方，怎么办",[
+    ["识别循环","例如，选缓存容量要先知道刷新频率，选刷新频率又要先知道缓存容量。继续拆分会让两个任务都无法开始。"],
+    ["回到 02","把两个变量放进同一个实验。对比多组容量和刷新频率，检查报表耗时、数据是否过期以及资源成本。"],
+    ["继续执行","合并相互依赖的实验，其他互不依赖的分支照常执行。"]
+  ],["看引擎的依赖检查","all","node","enable"]],
+  revision:['退回后，谁来处理',[
+    ['问题原因判断有误','独立研究员重查证据。新假设须重新提案，审查通过后再做实验。'],
+    ['方案有缺陷','原优化研究员接着修改同一方案，参考上次的实验与失败记录。修改后重新实验和验收。'],
+    ['验收有遗漏','若版本未变，由独立验收组补测。若需发布，补齐验收结果后重新提交人工审批。']
+  ],['看三种退回路径','return']],
+  child:['子任务怎样复用研究蜂群',[
+    ['00–01','从父任务委托确定目标，核对证据与资源，制定计划并确认课题。'],
+    ['02–03','独立分析并互评。可直接比较已有方案，需要改动时再由优化研究员实施。'],
+    ['04','独立验证子任务的结果。在授权和剩余预算内，遇到新的独立问题还可以继续委托。']
+  ],['打开研究蜂群详图','all']],
+  feedback:['怎样保留人工意见和后续效果',[
+    ['收到意见','审批原文单独保管，关联原始问题、研究结论、版本和审批决定。去除验收题、答案及可还原原题的细节后，才能转给研究组。'],
+    ['跟进处理','退回时记录修改人、改动和复验结果。批准后跟踪实际效果，记录异常和回退原因。'],
+    ['用于后续研究','研究记忆只收可共享的建议、处理记录和效果。一次审批意见不能直接变成所有课题的规则。']
+  ],['看研究记忆记录什么','method','node','memory']],
+  rejoin:['父任务如何使用返回结果',[
+    ['返回原分支','恢复原目标、基线和约束。若证据改变了假设或对照条件，回 02 重新审查。若交回改动，在 03 接入原环境做对照。'],
+    ['重新判断','对照结论须能回答原问题。若要求优化而原目标未改善，保留基线。主管按证据选择补查、修订或停止，记录判断依据。']
+  ],['看实验与复核','all','phase',4]],
+  resume:['子任务交回什么，父任务如何复核',[
+    ['成功时','子任务交回结论、候选方案、实验依据和适用范围。局部指标改善后，其他环节的成本或错误仍可能上升。'],
+    ['未能解决时','交回已排除的方案、失败原因、资源消耗和缺少的证据，避免父任务重复同一轮实验。'],
+    ['按原目标复核','对候选改动复测整体效果。若只交付证据，复核它能否支持原判断。验收标准保持不变。']
+  ],['看实验如何复核','all','node','checkResult']],
+  result:["什么结果可以交付",[
+    ["查因与比较","独立复核证据能否支持解释，或公平比较能否复现。可以报告方案出现退化的事实。"],
+    ["业务候选","独立验收要满足约定指标、成本与风险上限。严重退化的版本不得提交发布。"],
+    ["作出决定","达到标准、重大异议已核实且表决过半才能交付。未过时只向主管反馈失败类别和汇总结果。"]
+  ],["看独立验收分工","all","node","accept"]],
+  delivery:['谁接收成果，谁决定发布',[
+    ['报告或内部候选','把通过验收的研究结论和证据交给发起方。子任务的发起方是父任务。'],
+    ['需要发布','审批人对照原问题、改动、收益、风险和回退办法，决定批准、退回或暂缓。仅在批准范围内执行。']
+  ],['看交付与审批','all','phase',5]],
+  report:['研究报告交付给发起方',[
+    ['说明结论','列明要回答的问题、对照条件、观察结果和适用范围。没有足够证据时说明不确定性。'],
+    ['明确边界','只要求报告的任务完成独立验收后即可交付。报告本身不授权更改任何运行中的系统。']
+  ],['看仅交付报告的路径','all','line','onlyReport']],
+  release:['人工判断改动能否发布',[
+    ['评审材料','原始问题、优化结论、版本差异、独立验收结果、主要风险、异议与回退方案。'],
+    ['批准范围','批准只对指定版本及范围有效。候选或基线变更要重做实验、验收和审批。关键新证据可能推翻结论时，即使版本未变也要暂停审批和交付。']
+  ],['看审批人的职责','all','node','approve']],
+  hold:["审批期间出现关键反例",[
+    ["先暂停该版本","例如，工单转派次数下降，但次日发现紧急工单可能被误派。暂停有关版本的审批和交付，其他监测继续。"],
+    ["独立复议","至少三名未参与原裁决的成员复核证据。若原结论仍成立，且基线、候选和批准范围未变，恢复原流程。"],
+    ["结论改变","原批准失效。按原因退回，再做独立验收和人工审批。改动候选或更换基线时，先重做对照实验。"]
+  ],["看交付前的核对条件","all","node","deliver"]],
+  opinion:["哪些人工意见可以转给研究员",[
+    ["审批原文","按权限单独保管，关联决定、任务、版本和处理结果，供审批和审计追溯。"],
+    ["转交建议","去除验收题、答案和能还原原题的细节。例如只转达“已知完成日时避免重复追问”。"],
+    ["后续复盘","研究记忆保留问题类别、处理人、改动和复验效果。跨课题验证有效后再推广。"]
+  ],["看审批意见如何归档","all","line","opinions"]],
+  return:['人工决定退回或暂缓时怎么办',[
+    ['退回修改','审批人指出原问题、改动或验证中哪一点仍有疑问。原话与版本单独留档，按原因转达可共享的建议。'],
+    ['再次送审','修改后的候选重新实验、独立验收。只需补测且版本未变时，由验收组补齐证据，再交人工审批。'],
+    ['暂缓发布','保留当前线上版本，记录还需满足的条件。条件未满足前不发布。']
+  ],['看人工退回的三条路径','return']],
+  archive:['持续记录，按需改进',[
+    ['归档','保存计划、假设、对照、失败、可共享的审批建议和后续结果。保留子任务与父任务的关联。'],
+    ['复用条件','同类问题反复出现或出现重要新证据时，才考虑发起新的研究。只归档不触发额外实验。']
+  ],['看归档范围','method','node','memory']],
+  memory:['研究记忆保存什么',[
+    ['可查记录','保留成功和失败的依据、候选差异、评审意见、成本与后续结果。按项目和权限控制可见范围。'],
+    ['数据隔离','只保留验收结论与可共享的汇总信息。独立验收材料、答案及其改写不进入研究记忆。']
+  ],['看研究记录','method','node','memory']],
+  commission:['怎样从旧记录中找到新课题',[
+    ['发现线索','策略研究员比较多个课题的记录，定位反复失败、返工或消耗过高的环节。'],
+    ['确认目标','区分业务对象本身的问题和研究过程的缺陷。后者才进入研究方法改进。']
+  ],['看跨课题复盘','method','line','history']],
+  self:['RSI 如何研究自身',[
+    ['研究对象','研究员分工、选题、资源分配、实验步骤或引擎实现都可以成为研究对象。'],
+    ['如何开展','由引擎发起一项有明确目标、原版对照和独立验收条件的新研究。例如，计划已写明基线，但有分支实际加载了旧版。可以研究在每次实验前核对实际版本是否值得。']
+  ],['看策略研究员的分工','method','node','strategy']],
+  candidate:['验证方法改进需要什么',[
+    ['明确差异','同时保存原方法和候选方法，确定变化的步骤、预期收益和需要防止的退化。'],
+    ['另选新课题','使用没有参与提炼建议的任务。新旧方法使用相同预算和评价标准，不得改动本轮评分依据。']
+  ],['看新旧方法的对照条件','method','line','study']],
+  validation:['谁验收研究方法',[
+    ['同一套流程','以改进研究方法为目标，复用 00–04。独立策略评估组验证研究方法，独立验收组验证业务改动。'],
+    ['比较效果','给新旧方法同一批新课题和相同总预算，比较实际改善、退化、返工、未完成比例和成本。计算总成本时计入新增检查的开销。未完成的课题也要计入。']
+  ],['看独立策略评估组','method','node','validate']],
+  verdict:['什么情况下建议采用',[
+    ['可以采用','新方法达到预先约定的标准，风险可接受，且独立评估表决过半。说明适用范围和回退条件。'],
+    ['暂不采用','证据不足、成本超限或严重退化时保留原方法。发现失败原因后再决定是否继续。']
+  ],['看采用条件','method','line','candidate']],
+  adopt:['验证通过后如何应用',[
+    ['后续复用','主管只在验证有效的场景中采用。正在进行的对照实验保留原方法和原判据。'],
+    ['版本发布','涉及实际发布的改动仍须人工批准。发布后跟踪实际效果，超出风险上限时回退。']
+  ],['看主管如何限定采用范围','method','node','adopt']],
+  next:['改进如何回到引擎',[
+    ['何时生效','把验证通过的方法用于后续匹配的研究计划。执行中的任务不直接切换。'],
+    ['持续复核','保留方法版本及实际效果。若后续研究发现失效或风险，恢复原方法并查明原因。']
+  ],['看后续任务如何复用','method','line','next']]
+};
+// 与蜂群详图共用节点和交接标识，避免同名角色跳到错误的环节。
+const roles = {
+  plan:["研究架构师制定计划","先明确要查明原因、比较方案还是优化效果，据此约定报告或候选版本。核实数据、基线和可改范围。","写明研究分支、分工、衡量方法、权限和停止条件，交计划审查组。"],
+  checkPlan:['计划审查组核对研究条件','检查原方案能否复现、指标能否反映目标、研究数据和验收数据是否隔离。','通过后交引擎核验。缺少证据时，退回研究架构师补齐。'],
+  enable:['研究引擎启用计划','按已有授权核验数据、工具、预算和期限。','启用符合条件的分支。权限不足的分支暂停，说明还缺哪项授权。'],
+  detect:["什么时候需要发现 Agent","只给出优化目标时，按场景核对成功与失败记录，找出反复出现的问题。","将问题和证据交问题审查组。已指定课题时跳过这一步，直接核实材料。"],
+  checkIssue:["问题审查组核实课题依据","指定比较两套排班，先核实客流、总工时和统计口径。主动排查问题时，再看影响有多大、能否复现。","证据不足就补查，充分则交主管。只有主动排查未发现共性问题时，才结束本批检查。"],
+  assign:["主管决定立项和验收标准","约定交付物、基线、验收条件、预算和停止条件。若要委托子任务，先查重、检查依赖关系。","组建课题研究组，确定独立评审成员。实验后由同一位主管决定送验内容。"],
+  research:["独立研究员分别提案","至少三名研究员各自查证并提出可检验的假设。查因要区分不同解释，比较要列出公平条件，优化要明确收益与风险。","各自交稿后再交换反例。保留有证据支持的分歧。"],
+  peer:['互评组用反例检验假设','每项提案由至少三名无利益冲突的成员独立评议，提案人和合作者回避。','合并重复解释，保留可验证的分歧。主管为通过互评的方案指定优化研究员。'],
+  design:["提案人和优化研究员共同设计实验","提案人说明假设和预测。优化研究员确定对照条件和指标。只做比较时可以复用已有方案。","方案通过审查后，由同一名优化研究员实施。退回修改时仍由本人跟进。"],
+  checkDesign:["方案审查组检查对照设计","查因看能否区分不同解释，比较看条件是否公平，优化看能否测出改善与风险。","缺证据退给提案人，设计缺陷交原优化研究员。若要训练模型，还须通过全票表决。"],
+  implement:['优化研究员实施并修订方案','优化研究员在原分支上实施已通过审查的设计，保留每次改动及失败记录。只比较已有方案时直接复用原实现。','候选交实验平台复测。假设或对照条件变化时，回到 02 重新审查。'],
+  test:["实验平台在同等条件下做对照","在同一批任务上运行各方案，除被测因素外固定其他条件。按研究目标统计差异、风险和成本。","记录异常，单项和组合分别测试。运行故障修复后重测，对照失效则回 02 重审设计。"],
+  checkResult:["实验审查组按目标复核","查原因看能否解释现象，比较看对照是否公平、差异是否可信。优化要分别表决归因是否成立、效果是否达标。","比较结果与预期相反也可送验。任务要求查因且原因未明时，回 02 重查。"],
+  select:["主管确定送验内容","研究报告可以记录某个方案严重退化。优化候选须归因与效果分别过半、达到约定指标且无严重退化。","锁定结论或合格候选。改法欠佳交原优化研究员。预算耗尽或无可行方案时停止，记录原因。"],
+  accept:['独立验收组用新样本盲评','至少三名未参与研究、实施和前序评审的成员，用研究组未见的样本复验结论或锁定版本。','达标且表决过半才能交付。未通过时只给主管失败摘要，复验换用新样本。']
+};
+for(const [key,[title,duty,handoff]] of Object.entries(roles)){
+  cards[key]=[title,[['职责',duty],['下一步',handoff]],['在蜂群详图中查看','all','node',key]];
+}
+const phases = {p0:0,p1:1,p2:3,p3:4,p4:5,method:6};
+for(const row of document.querySelectorAll('.hive-row')){
+  phases[row.querySelector('[data-key^="out"]').dataset.key]=phases[row.dataset.stage];
+}
+const lines = {selectIssue:'start',hypothesis:'direct',compare:'ready',verify:'locked'};
+for(const edge of document.querySelectorAll('.chain .connector')){
+  const key=edge.dataset.key;
+  if(key!=='assessment')lines[key]=key;
+}
+// 读图指引和场景推演只在用户选择时展示，打印保留完整架构。
+const stories = {
+  guide:[
+    ['谁发起研究','用户提出目标、监测发现异常、已有任务拆出子问题，都能发起研究。引擎接入项目，安排团队和预算。','sources goal engine schedule project team guard'],
+    ['谁来做研究','架构师制定计划，主管确认课题。研究员先独立提案，再互评。优化研究员参与设计实验并跟进修订。','launch progress swarm p0 selectIssue p1 hypothesis p2 compare p3 voting stop'],
+    ['何时拆出子任务','同一目标下直接比较方案。缺少专长就增派成员。独立问题先查重、查依赖。相互等待的实验合回原课题。','rules options specialist boundary cycle delegate child rejoin resume'],
+    ['谁决定发布','独立验收通过后，报告可直接交给发起方。发布改动由人工审批。关键新证据可能推翻结论时，先暂停相关审批和交付。','verify p4 result delivery report release hold opinion return revision'],
+    ['RSI 如何改进自己','如果多个课题在同一步反复返工，RSI 可以研究怎样改进这一步。用新课题验证有效后，再用于后续研究。','archive feedback method memory commission self candidate validation verdict adopt next engine']
+  ],
+  single:[
+    ['比较两种排班方案','比较均匀排班和高峰增派人手。在总工时相同的情况下，哪种排班让顾客等得更短？只交报告。','sources goal engine schedule project'],
+    ['确定对照条件','指定课题直接核实。架构师找到客流和排班记录，主管约定比较高峰等待时间，同时检查其他时段。','launch swarm p0 selectIssue p1'],
+    ['预测与结果相反','研究员预计均匀排班更好。固定客流和总工时后，模拟发现高峰增派人手时顾客等得更短。对照有效就能提交这一发现。','p2 compare p3 options'],
+    ['复核结果','独立验收组在研究组未用过的日期上复验，检查高峰改善是否以其他时段变差为代价。','verify p4 voting'],
+    ['只交付报告','交付对照结果、假设和适用条件。模拟结果不能证明实际运行一定改善，系统也不会更换线上排班。','p4 result delivery report archive memory']
+  ],
+  watch:[
+    ['接入持续目标','用户希望减少工单反复转派。按日读取新增记录，先约定可查看的数据、费用上限和停止时间。','sources goal engine schedule project guard'],
+    ['发现重复问题','发现 Agent 按工单去重，核查同类工单的转派比例。若没有异常，等待下一批。','launch p0 selectIssue p1 progress'],
+    ['设计并比较改法','若确认分派规则有误，比较不同规则。既要减少转派，也要检查误派和首次响应时间。','p1 hypothesis p2 compare p3'],
+    ['暂停受影响的审批','独立验收后，次日监测发现新规则可能误派紧急工单。暂停该版本的审批和交付，其他监测继续。','verify p4 result delivery release hold schedule'],
+    ['复议后再决定','至少三名未参与原裁决的成员复议。原结论和条件未变才恢复。若风险判断改变，原批准失效，须重新验收、审批。','hold opinion feedback release p4 schedule']
+  ],
+  recurse:[
+    ['缩短报表生成时间','用户希望报表更快，同时要求数据保持最新。研究组检查耗时，并在原课题内比较多种加速办法。','sources engine launch swarm p0 p1 p2 p3'],
+    ['判断能否拆分','缓存容量和刷新频率相互影响，留在原课题组合测试。判断数据是否过期可以独立验证，查重并确认没有循环依赖后再委托。','p2 rules delegate boundary cycle'],
+    ['子任务独立研究','子任务从 00 开始，对比定时失效与数据更新时失效，验证是否会返回过期结果。','boundary child swarm p0 selectIssue p1 hypothesis p2 compare p3 verify p4'],
+    ['结论回到父任务','子任务交回验证过的失效规则和适用条件。父任务把候选接回报表流程，复测耗时与数据准确性。','child rejoin resume p3'],
+    ['按原目标验收','即使子任务验收通过，整体报表仍需独立验收。拟发布的改动由人工决定是否启用。','verify p4 result delivery release']
+  ],
+  improve:[
+    ['复盘反复返工','计划写明了基线版本，但部分分支实际加载了旧版，导致实验作废。策略研究员从多个课题中发现了这个问题。','opinion feedback archive method memory'],
+    ['提出方法改进','保留 00 约定基线的步骤，在 03 启动实验前，增加一次检查，逐个核对分支实际加载的版本。','memory commission self'],
+    ['复用研究蜂群','架构师规划新旧流程的比较，研究组在隔离环境中试验。正在运行的其他课题仍沿用原流程。','self candidate swarm p0 selectIssue p1 hypothesis p2 compare p3'],
+    ['独立验收研究方法','独立策略评估组在同等预算下，用新课题复核重跑次数、业务效果和总成本。新增检查花费的时间和资源也要计入。','p4 method validation'],
+    ['用于后续研究','若新方法达到标准，主管在适用范围内采用。涉及框架发布的改动仍需人工批准。','validation verdict adopt next engine']
+  ]
+};
+const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
+const original=JSON.parse($('#original').textContent);
+const doc=new DOMParser().parseFromString(original,'text/html');
+const previous=doc.getElementById('system');
+const el=(tag,text)=>{const n=document.createElement(tag); n.textContent=text;return n};
+const card=$('#detail'),reader=$('#swarm'),inner=$('#inner');
+let waiting,loaded=false;
+function enter(){
+  if(!loaded||!waiting)return;
+  const [view,kind,id]=waiting;
+  waiting=null;
+  const w=inner.contentWindow;
+  w.document.querySelector('dialog[open]')?.close();
+  w.selectRoute(view,false);
+  w.scrollTo(0,0);
+  w.document.querySelector('#frame').scrollLeft=0;
+  if(kind)w.openItem(kind,String(id));
+}
+function swarm(view='all',kind,id){
+  if(card.open)card.close();
+  markRole('');
+  if(!reader.open)reader.showModal();
+  $('#back').focus({preventScroll:true});
+  waiting=[view,kind,id];
+  if(loaded){enter();return}
+  if(inner.hasAttribute('srcdoc'))return;
+  inner.onload=()=>{
+    if(typeof inner.contentWindow.selectRoute==='function'){loaded=true;enter()}
+  };
+  inner.srcdoc=original;
+}
+$('#back').onclick=()=>reader.close();
+
+$('#openSwarm').onclick=()=>swarm();
+$('#dismiss').onclick=()=>card.close();
+card.addEventListener('click',e=>{
+  if(e.target!==card)return;
+  const r=card.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)card.close();
+});
+// 同一个人跨阶段跟进。人工退回时指向接手的节点。
+const partners={assign:'select',select:'assign',design:'implement',implement:'design'};
+const returns={backReason:'research',backChange:'implement',backTest:'accept'};
+function markRole(key){
+  const target=partners[key]||returns[key];
+  for(const item of all('.marked,.related,.recipient'))item.classList.remove('marked','related','recipient');
+  if(!target&&!roles[key])return;
+  for(const item of all('[data-key="'+key+'"]'))item.classList.add('marked');
+  if(target)for(const item of all('[data-key="'+target+'"]'))item.classList.add(returns[key]?'recipient':'related');
+}
+for(const event of ['pointerover','focusin','pointerout','focusout']){
+  document.addEventListener(event,e=>{
+    if(card.open||reader.open)return;
+    const entry=e.target.closest('[data-key]');
+    if(!entry||entry.contains(e.relatedTarget))return;
+    markRole(event.endsWith('out')?'':entry.dataset.key);
+  });
+}
+card.addEventListener('close',()=>markRole(''));
+function inspectItem(key){
+  if(key==='swarm')return swarm();
+  if(path==='improve'&&['p4','out4','accept','assessment'].includes(key))return swarm('method','node','validate');
+  if(path==='single'&&['p1','out1'].includes(key))return swarm('given','phase',1);
+  if(Object.hasOwn(phases,key))return swarm('all','phase',phases[key]);
+  if(Object.hasOwn(lines,key))return swarm('all','line',lines[key]);
+  const [title,rows,[name,...target]]=cards[key];
+  const item=$('#global-'+key),stage=item.closest('[data-stage]');
+  card.classList.toggle('hive-info',!!stage||!!returns[key]);
+  markRole(key);
+  $('#eyebrow').textContent=stage?'研究蜂群　/　'+wordsFor(stage.dataset.stage).join(' '):
+    returns[key]?'研究蜂群　/　人工退回':item.classList.contains('connector')?'全局架构　/　任务交接':'全局架构　/　职责与条件';
+  $('#title').textContent=title;
+  $('#facts').replaceChildren(...rows.flatMap(([a,b])=>[el('dt',a),el('dd',b)]));
+  $('#more').textContent=name+' →';
+  $('#more').onclick=()=>swarm(...target);
+  card.showModal();card.scrollTop=0;
+}
+document.addEventListener('click',e=>{const n=e.target.closest('[data-key]');if(n)inspectItem(n.dataset.key)});
+$('#global-map').addEventListener('keydown',e=>{
+ if(e.key!=='Enter'&&e.key!==' ')return;
+ const n=e.target.closest('[data-key]');
+ if(n){e.preventDefault();inspectItem(n.dataset.key)}
+});
+// 窄屏沿用全局图的节点、交接方向、阶段产出和退回去向。
+const wordsFor=key=>all('#global-'+key+' text').map(t=>t.textContent);
+function action(key,style=''){
+  const b=el('button','');
+  b.dataset.key=key;
+  b.className=style;
+  b.setAttribute('aria-label',$('#global-'+key).getAttribute('aria-label'));
+  return b;
+}
+function compactHive(section){
+  section.classList.add('hive');
+  const header=action('swarm','hive-note');
+  const id='蜂群详图',summary='查看各阶段的分工与交接 →';
+  header.append(el('b',id),el('span',summary));
+  section.append(header);
+  for(const row of all('#global-map .hive-row')){
+    const key=row.dataset.stage;
+    const [num,label]=wordsFor(key);
+    const stage=el('section','');
+    stage.className='mobile-stage';
+    const heading=action(key,'phase');
+    const output=row.querySelector('[data-key^="out"]').dataset.key;
+    heading.append(el('b',num+'　'+label),el('span','交付　'+wordsFor(output).join('')));
+    const chain=el('div',''),nodes=row.querySelectorAll('.role');
+    chain.className='mobile-chain count-'+nodes.length;
+    for(const n of row.querySelectorAll('.chain [data-key]')){
+      const k=n.dataset.key;
+      const [role,task]=wordsFor(k);
+      if(n.classList.contains('connector')){
+        chain.append(action(k,'bridge'));
+      }else if(n.classList.contains('role')){
+        const tone=['boss','own','blind'].find(name=>n.classList.contains(name))||'regular';
+        const b=action(k,'role '+tone);
+        b.append(el('b',role),el('span',task));
+        chain.append(b);
+      }else{
+        const b=action(k,'decision '+k);
+        b.append(el('b',role),el('span',task));
+        chain.append(b);
+      }
+    }
+    stage.append(heading,chain);
+    section.append(stage);
+  }
+  for(const key of ['voting','stop']){
+    const b=action(key,'hive-rule'),[label,rule]=wordsFor(key);
+    b.append(el('b',label),el('span',rule));
+    section.append(b);
+  }
+  const foot=el('div','');
+  foot.className='return-list';
+  const title=action('revision');
+  title.textContent=wordsFor('revision')[0];
+  foot.append(title);
+  for(const key of Object.keys(returns)){
+    const b=action(key),[why,step,who]=wordsFor(key);
+    b.append(el('b',why+' '+step),el('span',who));
+    foot.append(b);
+  }
+  section.append(foot);
+}
+const narrow=[
+  ['任务与调度',['sources','engine','schedule','project','team','guard']],
+  ['研究蜂群 · 一项研究的五个阶段',null],
+  ['何时需要子任务',['options','specialist','boundary','cycle','child','rejoin']],
+  ['研究成果如何交付',['report','release','hold','opinion']],
+  ['按需改进研究方法',['memory','self','validation','adopt']]
+];
+function mobile(){
+  const area=$('#narrow');
+  area.append(el('h1','RSI 自主研究引擎'));
+  const summary=el('p','查明原因、比较方案和优化效果都由研究蜂群完成。验收标准随任务目标确定。');
+  summary.id='summary';area.append(summary);
+  for(const [heading,keys] of narrow){
+    area.append(el('h2',heading));
+    const section=el('div','');section.className='row';
+    if(!keys)compactHive(section);
+    else for(const key of keys){
+      const words=wordsFor(key),b=action(key);
+      if(key==='engine')words.push('按授权和预算组织研究，跟踪进度与结果');
+      if(key==='schedule')words.unshift('运行方式');
+      if(key==='sources')words[0]='任务来源';
+      if(key==='engine')words[0]='研究引擎';
+      if(key==='guard')words[0]='执行限制';
+      b.append(el('b',words.shift()),el('span',words.join(key==='sources'?'、':'')));
+      if(keys.includes('child'))b.classList.add('branched');
+      if(keys.includes('release'))b.classList.add('delivery');
+      if(keys.includes('adopt'))b.classList.add('method');
+      section.append(b);
+    }
+    area.append(section);
+  }
+}
+mobile();
+let path='global',step=0;
+function sizeMap(){
+  const y=Math.round($('#stage').getBoundingClientRect().top+window.scrollY);
+  document.documentElement.style.setProperty('--extra',Math.max(0,y-58)+'px');
+}
+function show(route,index=0){
+  path=route;step=index;
+  const active=path!=='global',story=$('#story');
+  story.hidden=!active;
+  $('#summary').hidden=active;
+  all('[data-route]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.route===path)));
+  let chosen=[];
+  if(active){
+    const parts=stories[path];
+    const [heading,desc,progress]=parts[step];
+    chosen=progress.split(' ');
+    $('#headline').textContent=heading;$('#explain').textContent=desc;
+    $('#position').textContent=(step+1)+' / '+parts.length;
+    $('#prev').disabled=step===0;
+    $('#nextStep').disabled=step===parts.length-1;
+  }
+  const focus=new Set(chosen);
+  if(focus.has('p2')||focus.has('p3'))focus.add('swarm');
+  for(const row of all('#global-map [data-stage]')){
+    if(focus.has(row.dataset.stage)){
+      for(const item of row.querySelectorAll('[data-key]'))focus.add(item.dataset.key);
+    }
+  }
+  if(path==='single'){focus.delete('detect');focus.delete('case')}
+  if(focus.has('revision'))for(const key of Object.keys(returns))focus.add(key);
+  for(const n of all('[data-key]')){
+    n.classList.toggle('current',active&&focus.has(n.dataset.key));
+    n.classList.toggle('muted',active&&!focus.has(n.dataset.key));
+  }
+  sizeMap();
+  const stage=$('#stage');
+  if(active&&stage.scrollWidth>stage.clientWidth){
+     const targets=all('#global-map .current');
+     const x=targets.map(n=>n.getBoundingClientRect());
+     const middle=(Math.min(...x.map(b=>b.left))+Math.max(...x.map(b=>b.right)))/2;
+     stage.scrollLeft+=middle-stage.clientWidth/2;
+  }else if(!active)stage.scrollLeft=0;
+  for(const n of all('#narrow .row')){
+    n.hidden=active&&!n.querySelector('.current');
+    n.previousElementSibling.hidden=n.hidden;
+    for(const b of n.querySelectorAll('button'))b.hidden=active&&!b.classList.contains('current');
+  }
+  for(const group of all('#narrow .mobile-stage,#narrow .return-list'))group.hidden=active&&!group.querySelector('.current');
+}
+all('[data-route]').forEach(btn=>btn.onclick=()=>show(btn.dataset.route));
+const move=delta=>{
+ if(path!=='global'&&step+delta>=0&&step+delta<stories[path].length)show(path,step+delta);
+};
+$('#prev').onclick=()=>move(-1);
+$('#nextStep').onclick=()=>move(1);
+document.addEventListener('keydown',e=>{
+ if(path==='global'||reader.open||card.open||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}
+});
+$('#showMap').onclick=()=>{
+ const enabled=document.body.classList.toggle('flat');
+ $('#showMap').textContent=enabled?'顺序看':'看全图';
+ show(path,step);
+};
+$('#zoom').onclick=()=>{
+ const enlarged=document.body.classList.toggle('magnified');
+ $('#zoom span').textContent=enlarged?'适应窗口':'放大';
+ $('#zoom').setAttribute('aria-pressed',String(enlarged));
+ show(path,step);
+};
+window.addEventListener('resize',()=>show(path,step));
+show('global');
+// 打印时保留未经筛选的全图，并附上研究蜂群详图。
+const appendix=$('#appendix');
+if(previous){
+ previous.removeAttribute('id');
+ appendix.append(previous,el('p','父任务和子任务都按 00–04 开展研究。05 按需复盘多个课题，改进方案复用 00–04，由独立策略评估组验收。'));
+}
+$('#print').onclick=()=>window.print();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# 本地输入、运行记录、导出物和凭据
+/local_data/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python 环境、测试缓存和构建产物
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+/build/
+/dist/
+
+# 本地编辑器
+.DS_Store
+.ipynb_checkpoints/

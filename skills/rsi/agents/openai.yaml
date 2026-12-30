@@ -1,0 +1,4 @@
+interface:
+  display_name: "RSI 自主研究"
+  short_description: "在当前项目中查明问题、设计对照实验并独立验证研究结论"
+  default_prompt: "使用 $rsi 研究当前项目中影响效果的主要问题，按证据选择改进方向并验证。"
