@@ -11,11 +11,13 @@ export ADVICE COVERAGE
 export TASK COMMENT PROJECT DATA PROMPT TOOLS HOLDOUT CONFIG DAY SOURCE WAIT_SECONDS RUN ACTION ROUTE STUDIES POLICY WEB_PORT RSI_BOARD
 
 .DEFAULT_GOAL := help
-.PHONY: help runtime-help experiment board stop-board $(RUN_ACTIONS)
+.PHONY: help runtime-help experiment board stop-board next brief $(RUN_ACTIONS)
 help: runtime-help
 
 runtime-help:
 	@printf '%s\n' 'make experiment PROJECT=项目根目录 CONFIG=实验计划.json，接续或查看用 RUN=任务ID' \
+	    'make next      RUN=任务ID，查看计划、当前缺项和接续上下文' \
+	    'make brief     RUN=任务ID，按本人会话领取当前节点材料' \
 	    'make board     RUN=任务ID，重新打开 Skill 运行图' \
 	    'make stop-board RUN=任务ID，关闭 Skill 运行图' \
 	    'make web       启动本机运行工作台，默认 http://127.0.0.1:8765/，可指定 WEB_PORT' \
@@ -31,6 +33,9 @@ runtime-help:
 
 experiment:
 	@exec $(PYTHON) -I -B $(SKILL_DIR)/scripts/experiment.py --project "$${PROJECT:-.}" --run "$$RUN" --input "$$CONFIG"
+
+next brief:
+	@$(PYTHON) -I -B $(SKILL_DIR)/scripts/board.py $@ "$$RUN"
 
 board stop-board:
 	@$(PYTHON) -I -B $(SKILL_DIR)/scripts/board.py $(if $(filter board,$@),show,stop) "$$RUN"

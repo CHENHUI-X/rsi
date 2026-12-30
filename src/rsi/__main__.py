@@ -31,6 +31,8 @@ def attach_board(run):
     import board
     from .report import NODES
 
+    board.record_engine(key, run.info["id"], run.info["parent"])
+
     def observe(event):
         node, status = event["node"], event["status"]
         note = f"{NODES[node]} · 已测 {event['trials']} 个候选"
@@ -45,8 +47,30 @@ def attach_board(run):
             note += " · " + event["terminal"]
         elif node in ("human", "release") and status != "running":
             note = event["detail"]
+        if node == "human" and status == "done":
+            action = run.info.get("feedback", {}).get("action")
+            status = {"pause": "waiting", "return": "returned"}.get(action, status)
+        details = {}
+        branch = event.get("branch", run.branch)
+        if branch:
+            details["branch"] = branch
+        if status != "running":
+            reviews = [r for r in run.info.get("reviews", []) if r["node"] == node and r.get("result")]
+            if reviews:
+                if node != "peer":
+                    reviews = reviews[-1:]
+                details["ballots"] = [
+                    {k:v for k,v in ballot.items() if k != "reason"} |
+                    ({"branch":r["item"]} if node == "peer" else {})
+                    for r in reviews for ballot in r["ballots"]
+                ]
+                results = reviews[-1]["result"].values()
+                if node != "peer" and status == "done" and set(results) != {"pass"}:
+                    status = "returned" if "return" in results else "waiting"
+            if node == "pool" and run.info["trials"]:
+                note += " · " + ("可送验" if run.info["trials"][-1]["qualified"] else "未达到送验条件")
         try:
-            board.record_engine(key, run.info["id"], run.info["parent"], node, status, note)
+            board.record_engine(key, run.info["id"], run.info["parent"], node, status, note, **details)
         except (OSError, ValueError) as error:
             print(f"运行图同步已停止，原始记录仍保存在引擎中。{error}", file=sys.stderr)
             run.observer = None

@@ -4,10 +4,10 @@ import json
 import os
 import subprocess
 import time
-from collections import Counter
 from dataclasses import asdict, fields
 from pathlib import Path
 
+from .governance import tally
 from .spec import Rules, Stop, digest, read_json, required
 
 # 键与架构图一致。固定角色和权限由引擎控制，适配器负责具体的研究与推理。
@@ -264,28 +264,3 @@ class Team:
         result = {k: tally(members, record["ballots"], k) for k in keys}
         record["result"] = result
         return result if node == "audit" else result["vote"]
-
-
-def tally(members, ballots, key="vote"):
-    if len(set(members)) != len(members) or len(members) < 3:
-        raise Stop("incomplete_review", "独立评委名单无效")
-    valid = {}
-    for ballot in ballots:
-        who = ballot.get("member")
-        if (
-            who not in members
-            or ballot.get(key) not in ("pass", "return", "evidence")
-            or not isinstance(ballot.get("reason"), str)
-            or not ballot["reason"].strip()
-        ):
-            raise Stop("incomplete_review", "评审身份、选项或理由缺失")
-        if who in valid and valid[who] != ballot:
-            raise Stop("incomplete_review", "同一席位提交了不同选票")
-        valid[who] = ballot
-    if set(valid) != set(members):
-        raise Stop("incomplete_review", "须补齐全部有效选票")
-    totals = Counter(b[key] for b in valid.values())
-    for decision in ("pass", "return"):
-        if totals[decision] > len(members) / 2:
-            return decision
-    return "evidence"

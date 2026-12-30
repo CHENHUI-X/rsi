@@ -165,10 +165,15 @@ def publish(folder, exp, *events):
         require(not state.get("engine") and not state["run"].get("finished"), "研究已结束或已绑定")
         state["experiment"] = exp
         run = state["run"]
-        run["events"].extend(events)
+        if state.get("study"):
+            board.gov.observe_experiment(state, events)
+        else:
+            run["events"].extend(events)
         plan = exp["plan"]
         run["experiment"] = {k: plan[k] for k in ("metric", "target", "direction", "budget")}
         run["experiment"].update(best=exp["best"], trials=exp["trials"], status=exp["status"])
+        if exp["pending"]:
+            run["experiment"]["pending"] = {k: exp["pending"][k] for k in ("id", "hypothesis")}
         board.persist(folder, state)
 
 
@@ -245,7 +250,9 @@ def complete(folder, exp, row):
     result = "waiting" if status == "active" and not exp["queue"] else "done"
     if status in ("errors", "baseline_failed"):
         result = "failed"
-    checkpoint(folder, exp, event("lab", outcome, message), event("pool", "done", message, "lab"),
+    measured = event("lab", outcome, message)
+    measured["test"] = {k: row[k] for k in ("hypothesis", "feedback") if k in row}
+    checkpoint(folder, exp, measured, event("pool", "done", message, "lab"),
                event("decide", result, next_step, "pool"))
 
 
@@ -274,7 +281,7 @@ def combination(exp):
 
 
 def checked_patch(folder, exp, index):
-    path = folder / f"{index}.patch"
+    path = folder / f"{exp.get('prefix', '')}{index}.patch"
     require(hashlib.sha256(path.read_bytes()).hexdigest() == exp["trials"][index]["digest"],
             "补丁与测量记录不一致")
     return path
@@ -326,7 +333,7 @@ def trial(folder, exp, idea):
                 require(not any(t.get("digest") == digest and t["result"] != "error"
                                 for t in exp["trials"]), "候选重复")
                 row["digest"] = digest
-                path = folder / f"{index}.patch"
+                path = folder / f"{exp.get('prefix', '')}{index}.patch"
                 path.write_bytes(patch)
                 git(work, "restore", "--source=HEAD", "--worktree", "--",
                     *[":(literal)" + name for name in plan["scope"]])
@@ -375,6 +382,21 @@ def run(folder, project, payload):
                     and not set(idea) - {"hypothesis", "edits", "parent"}, "请提供假设与改动")
             if "parent" in idea:
                 require(type(idea["parent"]) is int and idea["parent"] >= 0, "父版本编号无效")
+    study = state.get("study")
+    if study and board.contexts.participant(state):
+        require(board.contexts.optimizer(study) and board.gov.current(study) in ("optimize", "lab"),
+                "此会话没有实验权限")
+    if payload is not None and study:
+        require(board.contexts.optimizer(study), "仅已指派的优化研究员可执行实验")
+        require(board.gov.current(study) in ("optimize","lab"), "当前节点不能执行实验")
+        require(str(project) == state["project"], "与计划项目不符")
+        board.gov.validate_evidence(state)
+        approved = study["plan"]
+        require(not payload, "已审核的实验只接受 ideas")
+        if not exp:
+            payload = approved["experiment"].copy()
+            payload["budget"] -= study["spent"]
+            require(payload["budget"] > 0, "实验预算已用完，请重新规划并审查")
     if not exp:
         require(payload, "首次实验需要计划")
         validate(payload)
@@ -387,6 +409,8 @@ def run(folder, project, payload):
         match = hashlib.sha256(json.dumps(match, sort_keys=True).encode()).hexdigest()
         memory, matching = recall(folder.parent, project, folder.name, match)
         commit = revision(project)
+        if study:
+            require(commit == approved["baseline"], "基线已改变，请重新规划")
         for name in payload["scope"]:
             path = project / name
             require(path.resolve() == path and path.is_file()
@@ -395,6 +419,8 @@ def run(folder, project, payload):
         exp = dict(plan=payload, commit=commit, project=str(project), queue=ideas,
                    status="active", trials=[], edits={}, pending=None, best=None, memory=str(memory), match=match,
                    recalled=matching)
+        if study:
+            exp.update(offset=study["spent"], prefix=f"r{study['revision']}_{len(state.get('experiments', []))}_")
         trial(folder, exp, {"hypothesis": "原始版本"})
     elif payload is not None:
         require(not payload, "续跑只接受 ideas，不能修改测量条件或预算")

@@ -1,4 +1,4 @@
-"""增量读取当前 Codex 或 Claude Code 会话的本轮事件。浏览器仅接收固定类别及数值。"""
+"""增量读取当前 Codex 或 Claude Code 会话的本轮事件。浏览器仅接收操作摘要、允许展示的名称及数值。"""
 
 from datetime import datetime
 import json
@@ -46,13 +46,78 @@ def attach():
         return None
 
 
-def classify(command):
+def target_type(paths):
+    """仅返回预定义的文件类别，避免把路径、搜索词或参数带入运行图。"""
+    types = set()
+    for path in paths:
+        suffix = Path(path).suffix.lower()
+        if suffix in {".csv", ".tsv", ".jsonl", ".parquet"}:
+            types.add("数据文件")
+        elif suffix in {".md", ".rst"}:
+            types.add("文档")
+        elif suffix in {".py", ".js", ".ts", ".jsx", ".tsx", ".go", ".rs", ".java", ".sh"}:
+            types.add("源码")
+        elif suffix in {".html", ".css", ".vue"}:
+            types.add("页面文件")
+        elif suffix in {".toml", ".yaml", ".yml", ".ini"}:
+            types.add("配置文件")
+    if "数据文件" in types:
+        return "数据文件"
+    return types.pop() if len(types) == 1 else "文件"
+
+
+READ_ACTIONS = {
+    "cat": "读取", "head": "查看开头", "tail": "查看末尾", "less": "浏览",
+    "wc": "统计", "jq": "提取字段", "cut": "提取列", "awk": "处理文本", "sed": "按行处理",
+    "rg": "搜索内容", "grep": "搜索内容", "Read": "读取", "Grep": "搜索内容", "Glob": "查找文件",
+}
+
+
+COMMON = {"README.md", "AGENTS.md", "SKILL.md", "Makefile", "pyproject.toml", "package.json", "requirements.txt"}
+
+
+def display_name(value):
+    if (not re.fullmatch(r"[\w][\w.-]{0,76}\.(?:py|js|ts|jsx|tsx|go|rs|java|sh|html|css|vue|md)", value)
+            or re.search("secret|private|token|credential|password|holdout|验收", value, re.I)):
+        raise ValueError("只能指定非敏感的源码或文档文件名")
+    return value
+
+
+def names(args, allowed):
+    # 只返回预先允许的名称，不拼接搜索词、文件路径或命令输出。
+    known = COMMON.union(allowed)
+    found = list(dict.fromkeys(Path(arg).name for arg in args if Path(arg).name in known))
+    return "、".join(found[:3])
+
+
+def read_action(tool, args, allowed=()):
+    target = target_type(args)
+    action = READ_ACTIONS[tool]
+    if tool == "wc" and "-l" in args:
+        action = "统计行数"
+    if tool == "rg" and "--files" in args:
+        action = "列出文件"
+    if tool == "sed" and "-n" in args:
+        action = "按行查看"
+    paths = [a for a in args if not a.startswith("-")]
+    if tool in {"rg", "grep", "sed", "awk", "jq"} and "--files" not in args:
+        paths = paths[1:]
+    visible = names(paths, allowed)
+    if visible:
+        target = visible + (" 等" if len(paths) > 1 else "")
+    return ("wb" if target_type(args) == "数据文件" else "architect",
+            f"{action} · {tool}" if target == "文件" else f"{action} · {target} · {tool}")
+
+
+def classify(command, allowed=()):
     """只对可识别的命令归类。脚本退出不能代表实验达标。"""
     if isinstance(command, list):
         if not command or not all(isinstance(x, str) for x in command):
             return None
         command = command[-1] if "-c" in command or "-lc" in command else shlex.join(command)
-    if not isinstance(command, str) or re.search(r"\bboard\.py\b|make (?:stop-)?board ", command):
+    if not isinstance(command, str) or re.search(
+        r"(?:\bpython[0-9.]*\s+(?:-\w+\s+)*\S*\bboard\.py\b|\bmake\s+(?:stop-)?board\b)", command
+    ):
         return None
     # 工具常在真正的指令前加 export、cd 或环境变量，不能把这些前缀当作运行内容。
     script = command[:16384]
@@ -70,18 +135,25 @@ def classify(command):
         return "", "执行命令"
     # 一串命令通常只有最后一个退出码，不能把整段的结果算在第一条上。
     if "<<" not in segment and any(rest.strip() for rest in segments[index + 1:]):
-        return "", "执行多条命令"
+        actions = [classify(part, allowed) for part in segments[index:index+5] if part.strip()]
+        parts = [item[1] for item in actions if item and item[1] != "执行命令"]
+        return "", "组合命令 · " + " / ".join(parts[:3]) if parts else "执行多条命令"
     program = Path(tokens[0]).name
     if program in {"cat", "sed"} and (">" in segment or "-i" in tokens):
         return "", "执行文件操作"
-    if program in {"cat", "head", "tail", "less", "wc", "jq", "cut", "awk", "sed", "rg"}:
-        if any(t.endswith((".csv", ".tsv", ".jsonl", ".parquet")) for t in tokens):
-            return "wb", "读取数据文件"
-        return "architect", "查看项目文件"
-    if program in {"git", "ls", "find", "pwd", "tree"}:
-        return "architect", "检查项目目录或版本"
+    if program in READ_ACTIONS:
+        return read_action(program, tokens[1:], allowed)
+    if program == "git":
+        actions = {"status": "检查工作区", "diff": "核对改动", "log": "查看提交历史",
+                   "show": "查看版本内容", "ls-files": "列出跟踪文件", "branch": "检查分支"}
+        sub = tokens[1] if len(tokens) > 1 else ""
+        if sub in actions:
+            return "architect", f"{actions[sub]} · git {sub}"
+        return "", "执行版本操作 · git"
+    if program in {"ls", "find", "pwd", "tree"}:
+        return "architect", "检查项目目录 · " + program
     if program in {"pytest", "py.test"}:
-        return "lab", "执行测试"
+        return "lab", "执行测试 · " + program
     if program in {"python", "python3", "bash", "sh", "make"}:
         if program in {"python", "python3"} and ("<<" in segment or "-c" in tokens):
             if re.search(r"\b(?:read_csv|read_parquet|read_json|DictReader|csv\.reader)\s*\(", script):
@@ -91,8 +163,14 @@ def classify(command):
             return "", "执行 Python 脚本"
         args = [a for a in tokens[1:] if not a.startswith("-")]
         name = Path(args[0]).stem if args else ""
+        visible = names(args[:1], allowed)
+        if visible and program != "make":
+            return ("lab" if name in {"test", "eval", "evaluate", "benchmark"} else "",
+                    f"运行脚本 · {program} {visible}")
         if name in {"test", "check", "pytest", "unittest", "eval", "evaluate", "benchmark", "compare"}:
-            return "lab", "运行测试或评估"
+            if program == "make" and args[0] == name:
+                return "lab", "执行检查 · make " + name
+            return "lab", "运行测试或评估 · " + name
         if name in {"train", "finetune"}:
             return "optimize", "调用训练脚本"
         if name in {"analyze", "analyse", "analyze_errors"}:
@@ -100,9 +178,31 @@ def classify(command):
     return "", "执行命令"
 
 
-def record(data, stamp, node, status, note, origin="codex", **fields):
+def active_node(data, fallback):
+    """主会话命令跟随已登记的工作，避免把探索时的基线检查当成后续实验。"""
+    route = data.get("flow", {}).get("route")
+    if route and route[-1] >= data.get("resume_at", 0):
+        current = data["events"][route[-1]]
+        if current["status"] == "running":
+            return current["node"]
+    flow = data.get("flow", {})
+    if flow.get("revision") and flow.get("next"):
+        return flow["next"]
+    return fallback
+
+
+def record(data, cursor, identity, stamp, node, status, note, origin="codex", **fields):
+    # 宿主调用 ID 只保存在私有游标中。序号取自追加位置，接续后也不会复用。
+    opened = cursor.setdefault("opened", {})
+    op = len(data["events"]) + 1
+    if status == "active":
+        opened[identity] = op
+    else:
+        op = opened.pop(identity, op)
+    if data.get("flow", {}).get("revision"):
+        fields["revision"] = data["flow"]["revision"]
     data["events"].append(dict(time=stamp, node=node, status=status,
-                               note=note, origin=origin, **fields))
+                               note=note, origin=origin, op=op, **fields))
 
 
 def consume_claude(row, cursor, data, keys):
@@ -119,7 +219,7 @@ def consume_claude(row, cursor, data, keys):
         data["capture"] = "ended"
         return
     try:
-        stamp = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00")).astimezone().isoformat(timespec="seconds")
+        stamp = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00")).astimezone().isoformat(timespec="milliseconds")
     except (AttributeError, KeyError, ValueError, OverflowError):
         return
     pending = cursor["pending"]
@@ -129,20 +229,23 @@ def consume_claude(row, cursor, data, keys):
             if not isinstance(call, str) or call in pending or not isinstance(args, dict):
                 continue
             if tool == "Bash":
-                action = classify(args.get("command"))
+                action = classify(args.get("command"), cursor.get("show_files", ()))
                 if not action:
                     continue
                 node, note = action
             elif tool in ("Read", "Glob", "Grep"):
-                node, note = "architect", "查看项目文件"
+                node, note = read_action(tool, [str(args.get("file_path", ""))], cursor.get("show_files", ()))
             elif tool in ("Edit", "Write", "NotebookEdit"):
-                node, note = "optimize", "修改文件"
+                target = target_type([str(args.get("file_path", ""))])
+                node, note = "optimize", f"修改{target} · {tool}"
             elif tool in ("Agent", "Task"):
                 name = str(args.get("name", ""))
                 key = name.removeprefix("rsi_").split("_")[0]
-                node, note = key if key in keys else "", "调用子 Agent"
+                node, note = key if key in keys else "", "调用子 Agent · " + tool
             else:
                 node, note = "", "调用工具"
+            if tool not in ("Agent", "Task"):
+                node = active_node(data, node)
             pending[call] = [node, note]
             status = "active"
         elif kind == "user" and part.get("type") == "tool_result":
@@ -153,7 +256,7 @@ def consume_claude(row, cursor, data, keys):
             status = "error" if part.get("is_error") else "observed"
         else:
             continue
-        record(data, stamp, node, status, note, origin="claude",
+        record(data, cursor, call, stamp, node, status, note, origin="claude",
                parallel=sum(n == node for n, _ in pending.values()))
     if message.get("stop_reason") == "end_turn":
         data["capture"] = "ended"
@@ -204,7 +307,7 @@ def consume(row, cursor, data, keys):
     if kind not in {"item_started", "item_completed"} or not isinstance(item, dict):
         return
     try:
-        stamp = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00")).astimezone().isoformat(timespec="seconds")
+        stamp = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00")).astimezone().isoformat(timespec="milliseconds")
     except (AttributeError, KeyError, ValueError, OverflowError):
         return
     typ = item.get("type")
@@ -224,42 +327,57 @@ def consume(row, cursor, data, keys):
         if phase == "started":
             name = str(item.get("agent_path", "")).split("/")[-1]
             key = name.removeprefix("rsi_").split("_")[0]
-            cursor["agents"][identity] = len(cursor["agents"]) + 1
+            if identity in cursor["pending"]:
+                return
+            cursor["agents"].setdefault(identity, len(cursor["agents"]) + 1)
             node, note = key if key in keys else "", "子 Agent"
         elif identity not in cursor["pending"]:
             return
         fields["actor"] = "子 Agent " + str(cursor["agents"].get(identity, ""))
         starting = phase == "started"
         failed = phase in {"failed", "interrupted", "cancelled"}
+        if not starting:
+            fields["result"] = phase
     elif typ in {"CommandExecution", "FileChange"}:
         starting = kind == "item_started"
         recent = cursor.setdefault("recent", [])
         provisional = cursor.setdefault("provisional", {})
+        if typ == "CommandExecution":
+            duration = item.get("duration")
+            if isinstance(duration, dict) and all(type(duration.get(k)) is int and duration[k] >= 0
+                                                  for k in ("secs", "nanos")):
+                fields["ms"] = duration["secs"] * 1000 + duration["nanos"] // 1000000
+            elif type(item.get("duration_ms")) is int and item["duration_ms"] >= 0:
+                fields["ms"] = item["duration_ms"]
+            if type(item.get("exit_code")) is int:
+                fields["exit"] = item["exit_code"]
+        if item.get("status") in {"failed", "declined", "cancelled", "interrupted"}:
+            fields["result"] = item["status"]
+        failed = "result" in fields or fields.get("exit", 0) != 0
         if identity in recent:
-            # 工具返回和 shell 的退出事件可能乱序。正文不作为退出证据。
-            if identity in provisional and not starting and (
-                isinstance(item.get("exit_code"), int) or item.get("status") in {"failed", "cancelled"}
-            ):
-                previous = data["events"][provisional.pop(identity)]
-                if isinstance(item.get("exit_code"), int):
-                    previous["exit"] = item["exit_code"]
-                if item.get("exit_code") or item.get("status") in {"failed", "cancelled"}:
+            # 工具返回可能早于结构化退出事件。只补齐同一操作，不解析返回正文。
+            if identity in provisional and not starting and fields:
+                previous = data["events"][provisional[identity]]
+                previous.update(fields)
+                if failed:
                     previous["status"] = "error"
+                if "exit" in fields:
+                    provisional.pop(identity)
                 data["corrections"] = data.get("corrections", 0) + 1
             return
         if typ == "CommandExecution":
-            action = classify(item.get("command"))
+            action = classify(item.get("command"), cursor.get("show_files", ()))
             if not action and identity not in cursor["pending"]:
                 return
             if action:
                 node, note = action
-            duration = item.get("duration")
-            if isinstance(duration, dict) and all(isinstance(duration.get(k), int) for k in ("secs", "nanos")):
-                fields["ms"] = duration["secs"] * 1000 + duration["nanos"] // 1000000
-            if isinstance(item.get("exit_code"), int):
-                fields["exit"] = item["exit_code"]
         else:
             node, note = "optimize", "应用文件变更"
+            changes = item.get("changes")
+            if isinstance(changes, (dict, list)) and changes:
+                fields["files"] = len(changes)
+        if identity not in cursor["pending"]:
+            node = active_node(data, node)
         if not starting:
             if typ == "CommandExecution" and "exit" not in fields:
                 provisional[identity] = len(data["events"])
@@ -267,7 +385,6 @@ def consume(row, cursor, data, keys):
             if len(recent) > 128:
                 provisional.pop(recent[0], None)
             del recent[:-128]
-        failed = item.get("status") in {"failed", "declined", "cancelled"} or fields.get("exit", 0) != 0
     else:
         return
     if starting:
@@ -280,7 +397,7 @@ def consume(row, cursor, data, keys):
             node, note = cursor["pending"].pop(identity)
         status = "error" if failed else "observed"
     fields["parallel"] = sum(n == node for n, _ in cursor["pending"].values())
-    record(data, stamp, node, status, note, **fields)
+    record(data, cursor, identity, stamp, node, status, note, **fields)
 
 
 def poll(cursor, data, keys):

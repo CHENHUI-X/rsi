@@ -6,6 +6,7 @@ from itertools import combinations
 from pathlib import Path
 
 from .agents import Team
+from .contexts import select
 from .records import Run, save
 from .sources import load
 from .spec import RUNS, Stop, digest, read_json
@@ -364,7 +365,7 @@ class Study:
                     "examples": self.examples,
                     "system": self.data.prompt,
                     "tools": self.data.tools,
-                    "feedback": self.feedback,
+                    "feedback": select(self.feedback, "advice"),
                 },
             )
             eligible_ids(proposal, self.examples)
@@ -438,7 +439,7 @@ class Study:
             {
                 **self.brief(),
                 **design,
-                "proposal": item,
+                "proposal": review_proposal(item),
                 "only_change": "prompt_append",
                 "examples": self.examples,
                 "system": self.data.prompt,
@@ -521,7 +522,7 @@ class Study:
                     **self.brief(),
                     "stats": stats,
                     "finding": self.info["finding"],
-                    "proposal": proposal,
+                    "proposal": review_proposal(proposal),
                     "changes": changes[: self.rules.max_examples],
                     "rules": asdict(self.rules),
                     "design": version["design"],
@@ -565,7 +566,6 @@ class Study:
                         self.info["prior_proposals"] = self.info["proposals"]
                         self.feedback = {
                             "advice": "原预测被实测推翻，请从证据重新提出假设。",
-                            "failed_trials": pool.copy(),
                         }
                         self.run.mark("decide", "归因被否决，交给三名研究员重新查因。")
                         queue += [{**p, "branch": p["branch"] + "2"} for p in self.research()]
@@ -627,6 +627,11 @@ class Study:
             "已完成独立验收，等待人工审批",
             "核对原问题、候选差异与风险后，批准离线交付、退回或暂缓",
         )
+
+
+def review_proposal(item):
+    # 互评结论只给协作者，后续审查从原始提案和实验记录独立判断。
+    return select(item, "hypothesis", "prediction", "falsifier", "change", "ids")
 
 
 def complementary(pool):
